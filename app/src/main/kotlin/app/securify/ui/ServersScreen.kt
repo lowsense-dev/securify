@@ -62,12 +62,10 @@ import androidx.compose.ui.unit.dp
 import app.securify.R
 import app.securify.core.MANUAL_ID
 import app.securify.core.PING_PENDING
-import app.securify.core.Prefs
 import app.securify.core.Server
 import app.securify.core.SortMode
 import app.securify.core.Store
 import app.securify.core.Sub
-import app.securify.core.SubAgent
 import app.securify.core.Subs
 import app.securify.core.fuzzyMatch
 import app.securify.core.pingAll
@@ -154,10 +152,10 @@ fun ServersScreen(modifier: Modifier) {
     val list = page?.let { sortServers(it.servers, app.prefs.sort, pings) }.orEmpty().filter { fuzzyMatch(it.name, searchQuery) }
     LaunchedEffect(searching) { if (searching) searchFocus.requestFocus() }
 
-    fun runImport(text: String, hwid: Boolean? = null, agent: SubAgent? = null, customHwid: String = "") {
+    fun runImport(text: String) {
         scope.launch {
             importing = true
-            val msg = runCatching { withContext(Dispatchers.IO) { Subs.import(text, hwid, agent, customHwid) } }.fold(
+            val msg = runCatching { withContext(Dispatchers.IO) { Subs.import(text) } }.fold(
                 onSuccess = {
                     when (it) {
                         is Subs.Imported.Subscription -> { pageId = it.id; ctx.getString(R.string.imported_sub, it.name, it.servers) }
@@ -351,33 +349,20 @@ fun ServersScreen(modifier: Modifier) {
     if (manual) ManualDialog(onDismiss = { manual = false }) { manual = false; import(it) }
 
     importText?.let { text ->
-        val existing = Subs.subscriptionUrls(text).firstNotNullOfOrNull { u -> app.subs.find { it.url == u } }
-        SubSettingsDialog(
-            title = stringResource(R.string.add_subscription),
-            initial = existing,
-            prefs = app.prefs,
-            isNew = true,
-            onDismiss = { importText = null },
-            onSave = { _, _, hwid, agent, customHwid ->
-                importText = null
-                runImport(text, hwid, agent, customHwid)
-            },
-        )
+        importText = null
+        runImport(text)
     }
 
     settingsSub?.let { sub ->
         SubSettingsDialog(
             title = stringResource(R.string.sub_settings),
             initial = sub,
-            prefs = app.prefs,
-            isNew = false,
             onDismiss = { settingsSub = null },
-            onSave = { name, url, hwid, agent, customHwid ->
-                val updated = sub.renamed(name).copy(url = url, hwid = hwid, agent = agent, customHwid = customHwid)
+            onSave = { name, url ->
+                val updated = sub.renamed(name).copy(url = url)
                 Store.putSub(updated)
                 settingsSub = null
-                val changed = updated.url != sub.url || updated.hwid != sub.hwid || updated.agent != sub.agent || updated.customHwid != sub.customHwid
-                if (changed && updated.url.isNotEmpty()) refresh(listOf(updated))
+                if (updated.url != sub.url && updated.url.isNotEmpty()) refresh(listOf(updated))
             },
         )
     }
@@ -386,85 +371,38 @@ fun ServersScreen(modifier: Modifier) {
 @Composable
 private fun SubSettingsDialog(
     title: String,
-    initial: Sub?,
-    prefs: Prefs,
-    isNew: Boolean,
+    initial: Sub,
     onDismiss: () -> Unit,
-    onSave: (String, String, Boolean?, SubAgent?, String) -> Unit,
+    onSave: (String, String) -> Unit,
 ) {
-    val hwidOptions = listOf(
-        stringResource(R.string.follow_app),
-        stringResource(R.string.hwid_on),
-        stringResource(R.string.hwid_off),
-    )
-    val agentOptions = listOf(stringResource(R.string.follow_app), "Securify", "v2rayNG", "Happ")
-    var name by remember(initial?.id) { mutableStateOf(initial?.title ?: "") }
-    var url by remember(initial?.id) { mutableStateOf(initial?.url ?: "") }
-    var hwid by remember(initial?.id) { mutableStateOf(initial?.hwid) }
-    var agent by remember(initial?.id) { mutableStateOf(initial?.agent) }
-    var custom by remember(initial?.id) { mutableStateOf(initial?.customHwid ?: "") }
-    val validUrl = initial?.url?.isNotEmpty() != true || url.trim().let { it.startsWith("http://") || it.startsWith("https://") }
+    var name by remember(initial.id) { mutableStateOf(initial.title) }
+    var url by remember(initial.id) { mutableStateOf(initial.url) }
+    val validUrl = initial.url.isEmpty() || url.trim().let { it.startsWith("http://") || it.startsWith("https://") }
 
     AppDialog(title = title, onDismiss = onDismiss) {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-            if (!isNew && initial != null) {
+            TextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = stringResource(R.string.sub_name),
+                singleLine = true,
+            )
+            if (initial.url.isNotEmpty()) {
+                Spacer(Modifier.height(10.dp))
                 TextField(
-                    value = name,
-                    onValueChange = { name = it },
+                    value = url,
+                    onValueChange = { url = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.sub_name),
+                    label = stringResource(R.string.sub_url),
                     singleLine = true,
-                )
-                if (initial.url.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    TextField(
-                        value = url,
-                        onValueChange = { url = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = stringResource(R.string.sub_url),
-                        singleLine = true,
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-            }
-            PrefGroup {
-                OverlayDropdownPreference(
-                    items = hwidOptions,
-                    selectedIndex = when (hwid) { null -> 0; true -> 1; false -> 2 },
-                    title = stringResource(R.string.hwid),
-                    renderInRootScaffold = false,
-                    onSelectedIndexChange = { i -> hwid = when (i) { 0 -> null; 1 -> true; else -> false } },
-                )
-                RowDivider()
-                OverlayDropdownPreference(
-                    items = agentOptions,
-                    selectedIndex = agent?.let { it.ordinal + 1 } ?: 0,
-                    title = stringResource(R.string.agent),
-                    renderInRootScaffold = false,
-                    onSelectedIndexChange = { i -> agent = if (i == 0) null else SubAgent.entries[i - 1] },
-                )
-            }
-            if (hwid ?: prefs.hwid) {
-                Spacer(Modifier.height(12.dp))
-                TextField(
-                    value = custom,
-                    onValueChange = { custom = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = stringResource(R.string.custom_hwid),
-                    singleLine = true,
-                )
-                Text(
-                    stringResource(R.string.custom_hwid_hint),
-                    style = MiuixTheme.textStyles.footnote1,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(start = 4.dp, top = 6.dp),
                 )
             }
         }
         DialogButtons(
-            confirm = stringResource(if (isNew) R.string.add else R.string.save),
+            confirm = stringResource(R.string.save),
             enabled = validUrl,
-            onConfirm = { onSave(name, url.trim(), hwid, agent, custom.trim()) },
+            onConfirm = { onSave(name, url.trim()) },
             onDismiss = onDismiss,
         )
     }
@@ -697,7 +635,7 @@ private fun SubMenuDialog(
                     BasicComponent(
                         title = stringResource(R.string.copy_hwid),
                         startAction = { ActionIcon(MiuixIcons.Lock) },
-                        onClick = { act { copyText(ctx, "HWID", Subs.hwid(sub.url, sub.customHwid)) } },
+                        onClick = { act { copyText(ctx, "HWID", Subs.hwid(sub.url)) } },
                     )
                     RowDivider()
                 }

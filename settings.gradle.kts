@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "Securify"
-include(":app", ":shared", ":desktop")
+include(":app", ":shared")

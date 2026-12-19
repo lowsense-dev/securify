@@ -34,6 +34,7 @@ import app.securify.core.AppMode
 import app.securify.core.Geo
 import app.securify.core.GeoSource
 import app.securify.core.PingMethod
+import app.securify.core.PseudoDevice
 import app.securify.core.Store
 import app.securify.core.SubAgent
 import app.securify.core.SubUpdateJob
@@ -62,6 +63,10 @@ fun SettingsScreen(modifier: Modifier, onApps: () -> Unit, onRules: () -> Unit, 
     val scope = rememberCoroutineScope()
     var editUrl by rememberSaveable { mutableStateOf(false) }
     var editDns by rememberSaveable { mutableStateOf(false) }
+    var editHwid by rememberSaveable { mutableStateOf(false) }
+    var editDeviceId by rememberSaveable { mutableStateOf(false) }
+    var editModel by rememberSaveable { mutableStateOf(false) }
+    var editOs by rememberSaveable { mutableStateOf(false) }
     var geoBusy by remember { mutableStateOf(false) }
     val restart = { SecurifyVpn.restartIfOn(ctx) }
     fun updateGeo(src: GeoSource) {
@@ -254,11 +259,40 @@ fun SettingsScreen(modifier: Modifier, onApps: () -> Unit, onRules: () -> Unit, 
                     )
                     RowDivider()
                     OverlayDropdownPreference(
-                        items = listOf("Securify", "v2rayNG", "Happ"),
+                        items = SubAgent.entries.map { it.label },
                         selectedIndex = p.agent.ordinal,
                         title = stringResource(R.string.agent),
                         summary = stringResource(R.string.agent_hint),
                         onSelectedIndexChange = { i -> Store.prefs { it.copy(agent = SubAgent.entries[i]) } },
+                    )
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.sec_spoof)) }
+            item {
+                PrefGroup {
+                    ArrowPreference(
+                        title = stringResource(R.string.custom_hwid),
+                        summary = p.customHwid.ifEmpty { stringResource(R.string.custom_hwid_hint) },
+                        onClick = { editHwid = true },
+                    )
+                    RowDivider()
+                    ArrowPreference(
+                        title = stringResource(R.string.device_id),
+                        summary = p.deviceId.ifEmpty { PseudoDevice.currentId },
+                        onClick = { editDeviceId = true },
+                    )
+                    RowDivider()
+                    ArrowPreference(
+                        title = stringResource(R.string.device_model),
+                        summary = p.deviceModel.ifEmpty { PseudoDevice.currentModel },
+                        onClick = { editModel = true },
+                    )
+                    RowDivider()
+                    ArrowPreference(
+                        title = stringResource(R.string.os_version),
+                        summary = p.osVersion.ifEmpty { PseudoDevice.currentOs },
+                        onClick = { editOs = true },
                     )
                 }
             }
@@ -285,6 +319,27 @@ fun SettingsScreen(modifier: Modifier, onApps: () -> Unit, onRules: () -> Unit, 
         if (v != p.dns) { Store.prefs { it.copy(dns = v) }; restart() }
     }
 
+    if (editHwid) editField(
+        title = R.string.custom_hwid, hint = R.string.custom_hwid_hint, value = p.customHwid,
+        onDismiss = { editHwid = false },
+        onSave = { v -> Store.prefs { it.copy(customHwid = v) }; editHwid = false },
+    )
+    if (editDeviceId) editField(
+        title = R.string.device_id, hint = R.string.device_id_hint, value = p.deviceId,
+        onDismiss = { editDeviceId = false },
+        onSave = { v -> Store.prefs { it.copy(deviceId = v) }; editDeviceId = false },
+    )
+    if (editModel) editField(
+        title = R.string.device_model, hint = R.string.device_model_hint, value = p.deviceModel,
+        onDismiss = { editModel = false },
+        onSave = { v -> Store.prefs { it.copy(deviceModel = v) }; editModel = false },
+    )
+    if (editOs) editField(
+        title = R.string.os_version, hint = R.string.os_version_hint, value = p.osVersion,
+        onDismiss = { editOs = false },
+        onSave = { v -> Store.prefs { it.copy(osVersion = v) }; editOs = false },
+    )
+
     if (editUrl) {
         var url by rememberSaveable { mutableStateOf(p.pingUrl) }
         AppDialog(title = stringResource(R.string.ping_url), onDismiss = { editUrl = false }) {
@@ -302,6 +357,25 @@ fun SettingsScreen(modifier: Modifier, onApps: () -> Unit, onRules: () -> Unit, 
                 onDismiss = { editUrl = false },
             )
         }
+    }
+}
+
+@Composable
+private fun editField(title: Int, hint: Int, value: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    var text by rememberSaveable { mutableStateOf(value) }
+    AppDialog(title = stringResource(title), summary = stringResource(hint), onDismiss = onDismiss) {
+        TextField(
+            value = text,
+            onValueChange = { text = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(title),
+            singleLine = true,
+        )
+        DialogButtons(
+            confirm = stringResource(R.string.save),
+            onConfirm = { onSave(text.trim()) },
+            onDismiss = onDismiss,
+        )
     }
 }
 

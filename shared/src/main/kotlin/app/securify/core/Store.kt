@@ -28,13 +28,8 @@ data class Sub(
     val entries: List<String>,
     val info: SubInfo = SubInfo(),
     val updatedAt: Long = 0,
-    val customHwid: String = "",
     /** Kept apart from [name], so a refresh can replace the panel's title without losing the operator's one. */
     val customName: String = "",
-    /** Overrides [Prefs.hwid] for this subscription; null follows the app setting. */
-    val hwid: Boolean? = null,
-    /** Overrides [Prefs.agent] for this subscription; null follows the app setting. */
-    val agent: SubAgent? = null,
 ) {
     /** What the UI shows: the operator's name if set, otherwise the panel's or the link's. */
     val title: String get() = customName.ifBlank { name }
@@ -64,7 +59,7 @@ var autoLabel = "Auto"
 enum class PingMethod { TCP, ICMP, REAL }
 enum class SortMode { ORIGIN, NAME, PING }
 enum class AppMode { OFF, ONLY, BYPASS }
-enum class SubAgent { SECURIFY, V2RAYNG, HAPP }
+enum class SubAgent(val label: String) { SECURIFY("Securify"), V2RAYNG("v2rayNG"), HAPP("Happ"), INCY("INCY") }
 
 data class Prefs(
     val selected: String? = null,
@@ -75,6 +70,14 @@ data class Prefs(
     val pingUrl: String = "https://www.gstatic.com/generate_204",
     val sort: SortMode = SortMode.ORIGIN,
     val hwid: Boolean = true,
+    /** Replaces the generated HWID for every subscription when set. */
+    val customHwid: String = "",
+    /** Replaces the real device id the HWID is derived from; empty uses the system one. */
+    val deviceId: String = "",
+    /** Spoofed device model in the HWID headers; empty sends the real one. */
+    val deviceModel: String = "",
+    /** Spoofed OS version in the HWID headers; empty sends the real one. */
+    val osVersion: String = "",
     val autoUpdate: Boolean = true,
     val fragment: Boolean = false,
     val proxyRules: String = "",
@@ -146,8 +149,7 @@ fun encode(s: AppState): JSONObject = JSONObject()
     .put("subs", JSONArray(s.subs.map { sub ->
         JSONObject().put("id", sub.id).put("url", sub.url).put("name", sub.name)
             .put("entries", JSONArray(sub.entries)).put("updatedAt", sub.updatedAt)
-            .put("customHwid", sub.customHwid).put("customName", sub.customName)
-            .put("hwid", sub.hwid ?: JSONObject.NULL).put("agent", sub.agent?.name ?: JSONObject.NULL)
+            .put("customName", sub.customName)
             .put("info", sub.info.let {
                 JSONObject().put("upload", it.upload).put("download", it.download).put("total", it.total)
                     .put("expire", it.expire).put("interval", it.intervalHours).put("announce", it.announce)
@@ -158,6 +160,8 @@ fun encode(s: AppState): JSONObject = JSONObject()
         JSONObject().put("selected", it.selected).put("ruDirect", it.ruDirect).put("appMode", it.appMode.name)
             .put("apps", JSONArray(it.apps.toList())).put("ping", it.ping.name).put("pingUrl", it.pingUrl)
             .put("sort", it.sort.name).put("hwid", it.hwid).put("autoUpdate", it.autoUpdate)
+            .put("customHwid", it.customHwid).put("deviceId", it.deviceId)
+            .put("deviceModel", it.deviceModel).put("osVersion", it.osVersion)
             .put("fragment", it.fragment).put("proxyRules", it.proxyRules).put("directRules", it.directRules)
             .put("blockRules", it.blockRules).put("dns", it.dns).put("fakeDns", it.fakeDns).put("agent", it.agent.name)
             .put("geo", it.geo.name).put("geoUpdated", it.geoUpdated)
@@ -179,12 +183,7 @@ fun decode(j: JSONObject): AppState {
                     i.optInt("interval"), i.str("announce"), i.str("support"), i.str("web"),
                 ),
                 o.optLong("updatedAt"),
-                o.optString("customHwid", ""),
                 o.optString("customName", ""),
-                if (o.has("hwid") && !o.isNull("hwid")) o.getBoolean("hwid") else null,
-                if (o.has("agent") && !o.isNull("agent")) {
-                    runCatching { SubAgent.valueOf(o.getString("agent")) }.getOrNull()
-                } else null,
             )
         }
     }.orEmpty()
@@ -199,6 +198,10 @@ fun decode(j: JSONObject): AppState {
         pingUrl = p.optString("pingUrl", d.pingUrl),
         sort = runCatching { SortMode.valueOf(p.getString("sort")) }.getOrDefault(d.sort),
         hwid = p.optBoolean("hwid", d.hwid),
+        customHwid = p.optString("customHwid", d.customHwid),
+        deviceId = p.optString("deviceId", d.deviceId),
+        deviceModel = p.optString("deviceModel", d.deviceModel),
+        osVersion = p.optString("osVersion", d.osVersion),
         autoUpdate = p.optBoolean("autoUpdate", d.autoUpdate),
         fragment = p.optBoolean("fragment", d.fragment),
         proxyRules = p.optString("proxyRules", d.proxyRules),

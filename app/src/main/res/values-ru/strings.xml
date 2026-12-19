@@ -112,6 +112,13 @@
     <string name="ping_real_hint">HTTP-запрос через прокси, показывает, что сервер реально работает</string>
     <string name="ping_url">Адрес проверки</string>
 
+    <string name="sec_spoof">Подмена HWID</string>
+    <string name="device_id">ID устройства</string>
+    <string name="device_id_hint">Заменяет реальный ID устройства, из которого считается HWID. Пусто — системный.</string>
+    <string name="device_model">Модель устройства</string>
+    <string name="device_model_hint">Уходит в X-Device-model. Пусто — реальная модель.</string>
+    <string name="os_version">Версия ОС</string>
+    <string name="os_version_hint">Уходит в X-Ver-OS. Пусто — реальная версия Android.</string>
     <string name="sec_subs">Подписки</string>
     <string name="auto_update">Автообновление</string>
     <string name="auto_update_hint">По интервалу из панели, по умолчанию раз в сутки</string>
@@ -119,15 +126,11 @@
     <string name="hwid_hint">Свой для каждой подписки, провайдеры не смогут связать устройство</string>
     <string name="custom_hwid">Свой HWID</string>
     <string name="custom_hwid_hint">Оставьте пустым для авто-генерации. Подменяет отправляемое значение.</string>
-    <string name="custom_hwid_auto">Авто-генерация</string>
     <string name="copy_hwid">Копировать HWID</string>
     <string name="sub_settings">Настройки подписки</string>
     <string name="sub_url">Ссылка на подписку</string>
     <string name="sub_name">Название</string>
     <string name="add_subscription">Добавить подписку</string>
-    <string name="follow_app">Как в приложении</string>
-    <string name="hwid_on">Да</string>
-    <string name="hwid_off">Нет</string>
     <string name="sec_about">О приложении</string>
     <string name="auto">Авто</string>
     <string name="auto_hint">Самый быстрый из %d серверов, переключается при сбое</string>

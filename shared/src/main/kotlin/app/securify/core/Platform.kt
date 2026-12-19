@@ -9,3 +9,10 @@ object Platform {
     var osVersion = ""
     var model = ""
 }
+
+/** What the device actually reports, shown as a hint under the spoof fields. */
+object PseudoDevice {
+    val currentId get() = Platform.deviceId.ifEmpty { "-" }
+    val currentModel get() = Platform.model.ifEmpty { "-" }
+    val currentOs get() = Platform.osVersion.ifEmpty { "-" }
+}

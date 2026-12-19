@@ -39,42 +39,59 @@ fun subName(title: String?, disposition: String?, url: String): String {
     return runCatching { URI(url).host }.getOrNull() ?: url
 }
 
-/** Per-provider HWID, so two panels can't match the same device by its id. */
+/** Per-provider HWID in UUID form, so two panels can't match the same device by its id. */
 fun hwidFor(deviceId: String, url: String): String {
     val host = runCatching { URI(url).host }.getOrNull() ?: url
-    return MessageDigest.getInstance("SHA-256").digest("$deviceId|$host".toByteArray())
-        .joinToString("") { "%02x".format(it) }.take(32)
+    val hex = MessageDigest.getInstance("SHA-256").digest("$deviceId|$host".toByteArray())
+        .joinToString("") { "%02x".format(it) }.take(32).uppercase()
+    return "${hex.take(8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20, 32)}"
+}
+
+/** Spoofed identity sent with the HWID headers; an empty override falls back to the device's real value. */
+class DeviceIdentity(val id: String, val model: String, val osVersion: String) {
+    companion object {
+        fun of(prefs: Prefs) = DeviceIdentity(
+            prefs.deviceId.trim().ifEmpty { Platform.deviceId },
+            prefs.deviceModel.trim().ifEmpty { Platform.model },
+            prefs.osVersion.trim().ifEmpty { Platform.osVersion },
+        )
+    }
 }
 
 object Subs {
-    fun hwid(url: String, custom: String = ""): String {
-        if (custom.isNotBlank()) return custom
-        return hwidFor(Platform.deviceId, url)
+    fun hwid(url: String, prefs: Prefs = Store.state.value.prefs): String {
+        if (prefs.customHwid.isNotBlank()) return prefs.customHwid.trim()
+        return hwidFor(DeviceIdentity.of(prefs).id, url)
     }
 
-    /** [settings] carries the per-subscription overrides; by default the stored sub for [url] is used. */
+    /** The User-Agent each preset's official APK sends, versions taken from its latest stable release. */
+    fun userAgent(agent: SubAgent): String = when (agent) {
+        SubAgent.SECURIFY -> "Securify/${Platform.appVersion}"
+        SubAgent.V2RAYNG -> "v2rayNG/2.3.15"
+        SubAgent.HAPP -> "Happ/4.13.0/Android/17957588301671773647"
+        SubAgent.INCY -> "INCY/4.0.7/android Dalvik/${System.getProperty("java.vm.version") ?: "2.1.0"}"
+    }
+
+    /** [settings] carries the stored sub for [url] when importing; by default the stored one is used. */
     fun fetch(url: String, id: String = UUID.randomUUID().toString(), settings: Sub? = null): Sub {
         val prefs = Store.state.value.prefs
         val local = settings ?: Store.state.value.subs.find { it.url == url }
-        val agent = local?.agent ?: prefs.agent
-        val useHwid = local?.hwid ?: prefs.hwid
-        val custom = local?.customHwid ?: ""
+        val dev = DeviceIdentity.of(prefs)
         val c = URL(url).openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 15_000
             c.readTimeout = 20_000
-            c.setRequestProperty("User-Agent", when (agent) {
-                SubAgent.SECURIFY -> "Securify/${Platform.appVersion}"
-                SubAgent.V2RAYNG -> "v2rayNG/1.10.24"
-                SubAgent.HAPP -> "Happ/3.2.1"
-            })
+            c.setRequestProperty("User-Agent", userAgent(prefs.agent))
             c.setRequestProperty("Accept", "*/*")
-            if (useHwid) {
-                val hwidValue = hwid(url, custom)
-                c.setRequestProperty("x-hwid", hwidValue)
+            if (prefs.agent == SubAgent.INCY) {
+                c.setRequestProperty("x-client", "INCY")
+                c.setRequestProperty("x-app-version", "4.0.7")
+            }
+            if (prefs.hwid) {
+                c.setRequestProperty("x-hwid", hwid(url, prefs))
                 c.setRequestProperty("x-device-os", Platform.os)
-                c.setRequestProperty("x-ver-os", Platform.osVersion)
-                c.setRequestProperty("x-device-model", Platform.model)
+                c.setRequestProperty("x-ver-os", dev.osVersion)
+                c.setRequestProperty("x-device-model", dev.model)
             }
             val code = c.responseCode
             if (code !in 200..299) throw IOException("HTTP $code")
@@ -91,7 +108,7 @@ object Subs {
             val name = subName(c.getHeaderField("profile-title"), c.getHeaderField("content-disposition"), url)
             return Sub(
                 id, url, name, parseBody(body), info, System.currentTimeMillis(),
-                customHwid = custom, customName = local?.customName ?: "", hwid = local?.hwid, agent = local?.agent,
+                customName = local?.customName ?: "",
             )
         } finally {
             c.disconnect()
@@ -117,7 +134,7 @@ object Subs {
     fun subscriptionUrls(text: String): List<String> =
         text.trim().lines().map { it.trim() }.filter { it.startsWith("http://") || it.startsWith("https://") }
 
-    fun import(text: String, hwid: Boolean? = null, agent: SubAgent? = null, customHwid: String = ""): Imported {
+    fun import(text: String): Imported {
         val t = text.trim()
         val urls = subscriptionUrls(t)
         if (urls.isNotEmpty()) {
@@ -125,13 +142,7 @@ object Subs {
             val subs = urls.map { u ->
                 val ex = existing[u]
                 val id = ex?.id ?: UUID.randomUUID().toString()
-                fetch(
-                    u, id,
-                    Sub(
-                        id, u, "", emptyList(),
-                        customHwid = customHwid.trim(), customName = ex?.customName ?: "", hwid = hwid, agent = agent,
-                    ),
-                )
+                fetch(u, id, Sub(id, u, "", emptyList(), customName = ex?.customName ?: ""))
             }
             subs.forEach(Store::putSub)
             return Imported.Subscription(subs.first().id, subs.first().title, subs.sumOf { it.servers.size })
