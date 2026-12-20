@@ -42,6 +42,11 @@ jobs:
           echo "CODE=$CODE" >> "$GITHUB_ENV"
 
       - name: Build nightly (debug-signed)
+        env:
+          SIGNING_STORE_FILE: .github/nightly-debug.jks
+          SIGNING_STORE_PASSWORD: android
+          SIGNING_KEY_ALIAS: androiddebugkey
+          SIGNING_KEY_PASSWORD: android
         run: |
           ./gradlew :shared:test :app:assembleRelease -PversionName="$VERSION" -PversionCode="$CODE"
           mkdir -p dist

@@ -8,5 +8,6 @@ captures/
 local.properties
 keystore.properties
 *.jks
+!.github/nightly-debug.jks
 *.keystore
 app/libs/
