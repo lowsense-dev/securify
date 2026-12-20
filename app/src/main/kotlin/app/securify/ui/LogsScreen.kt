@@ -61,6 +61,7 @@ fun LogsScreen(onBack: () -> Unit) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(

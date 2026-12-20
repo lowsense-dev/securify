@@ -139,6 +139,7 @@ fun SettingsScreen(
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = { ScreenTopBar(stringResource(R.string.tab_settings)) },
     ) { pad ->

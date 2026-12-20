@@ -78,6 +78,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -220,8 +221,19 @@ fun ServersScreen(modifier: Modifier) {
     Scaffold(
         modifier = modifier,
         containerColor = Color.Transparent,
+        contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
-        snackbarHost = { SnackbarHost(snack) },
+        snackbarHost = {
+            SnackbarHost(snack) { data ->
+                Snackbar(
+                    snackbarData = data,
+                    shape = RoundedCornerShape(18.dp),
+                    containerColor = c.inverseSurface,
+                    contentColor = c.inverseOnSurface,
+                    actionColor = c.inversePrimary,
+                )
+            }
+        },
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.tab_servers),
@@ -513,7 +525,11 @@ private fun SortAndPingMenu(
             containerColor = MenuDefaults.groupStandardContainerColor,
         ) {
             MenuDefaults.DropdownMenuGroupLabel {
-                Text(stringResource(R.string.sort), style = MaterialTheme.typography.labelMedium)
+                Text(
+                    stringResource(R.string.sort),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             sortItems.forEachIndexed { idx, (mode, labelRes) ->
                 val selected = mode == currentSort
@@ -788,8 +804,11 @@ private fun SubPanel(
                 }
             }
             Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(Icons.Rounded.MoreVert, null)
+                IconButton(
+                    onClick = { menu = true },
+                    colors = IconButtonDefaults.iconButtonColors(contentColor = c.onSurfaceVariant),
+                ) {
+                    Icon(Icons.Rounded.MoreVert, null, tint = c.onSurfaceVariant)
                 }
                 SubOverflowMenu(
                     expanded = menu,
@@ -1071,7 +1090,13 @@ private fun ServerRow(
                 containerColor = MenuDefaults.groupStandardContainerColor,
             ) {
                 MenuDefaults.DropdownMenuGroupLabel {
-                    Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
+                    Text(
+                        s.name,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = c.onSurfaceVariant,
+                    )
                 }
                 DropdownMenuItem(
                     onClick = { menu = false; copyText(ctx, s.name, s.key, sensitive = true) },

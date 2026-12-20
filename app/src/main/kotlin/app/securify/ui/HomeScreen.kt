@@ -193,11 +193,10 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
         busy -> slowSpin * 2.2f
         else -> 0f
     }
-    val shape = remember(failed, morphProgress, rotation) {
+    val shape = remember(failed, morphProgress) {
         MorphingPolygonShape(
             morph = if (failed) idleToFailMorph else idleToActiveMorph,
             progress = morphProgress,
-            rotationDegrees = rotation,
         )
     }
 
@@ -205,13 +204,13 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
         on -> c.primary
         busy -> c.tertiaryContainer
         failed -> c.errorContainer
-        else -> c.surfaceContainerHigh
+        else -> c.secondaryContainer
     }
     val targetFg = when {
         on -> c.onPrimary
         busy -> c.onTertiaryContainer
         failed -> c.onErrorContainer
-        else -> c.primary
+        else -> c.onSecondaryContainer
     }
     val bg by animateColorAsState(targetBg, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "shieldBg")
     val fg by animateColorAsState(targetFg, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "shieldFg")
@@ -227,6 +226,7 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
                         val s = if (on) haloPulse else 1.08f
                         scaleX = s
                         scaleY = s
+                        rotationZ = rotation
                     }
                     .clip(shape)
                     .background(c.primary.copy(alpha = haloAlpha)),
@@ -241,21 +241,10 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
             )
         }
 
-        val buttonMod = if (on || failed || busy) {
-            Modifier
-                .size(size)
-                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-                .clip(shape)
-                .background(bg, shape)
-        } else {
-            Modifier
-                .size(size)
-                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-                .glassSurface(shape = shape, color = bg, alphaMultiplier = 1.05f)
-        }
-
         Box(
-            buttonMod
+            Modifier
+                .size(size)
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
                 .clickable(
                     interactionSource = interaction,
                     indication = null,
@@ -268,6 +257,19 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
                 .semantics { contentDescription = label },
             contentAlignment = Alignment.Center,
         ) {
+            val badgeMod = if (on || failed || busy) {
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer { rotationZ = rotation }
+                    .clip(shape)
+                    .background(bg, shape)
+            } else {
+                Modifier
+                    .matchParentSize()
+                    .graphicsLayer { rotationZ = rotation }
+                    .glassSurface(shape = shape, color = bg, alphaMultiplier = 1.05f)
+            }
+            Box(badgeMod)
             if (busy) {
                 LoadingIndicator(
                     modifier = Modifier.size(size * 0.36f),

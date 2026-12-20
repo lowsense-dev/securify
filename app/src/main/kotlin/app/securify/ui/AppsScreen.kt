@@ -30,6 +30,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -100,6 +101,7 @@ fun AppsScreen(onBack: () -> Unit) {
 
     Scaffold(
         containerColor = Color.Transparent,
+        contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(
@@ -129,6 +131,12 @@ fun AppsScreen(onBack: () -> Unit) {
                             modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                             else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                         },
+                        colors = FilledTonalToggleButtonDefaults.colors(
+                            containerColor = adaptiveContainerColor(c.surfaceContainerHigh),
+                            contentColor = c.onSurfaceVariant,
+                            checkedContainerColor = c.primaryContainer,
+                            checkedContentColor = c.onPrimaryContainer,
+                        ),
                     ) {
                         if (selected) {
                             Icon(Icons.Rounded.Check, null, Modifier.size(16.dp))
@@ -157,10 +165,18 @@ fun AppsScreen(onBack: () -> Unit) {
             )
 
             Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val chipColors = FilterChipDefaults.filterChipColors(
+                    containerColor = adaptiveContainerColor(c.surfaceContainer),
+                    labelColor = c.onSurface,
+                    selectedContainerColor = c.secondaryContainer,
+                    selectedLabelColor = c.onSecondaryContainer,
+                    selectedLeadingIconColor = c.onSecondaryContainer,
+                )
                 FilterChip(
                     selected = showUser,
                     enabled = p.appMode != AppMode.OFF,
                     onClick = { showUser = !showUser },
+                    colors = chipColors,
                     label = { Text(stringResource(R.string.apps_user)) },
                     leadingIcon = if (showUser) {
                         { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
@@ -170,6 +186,7 @@ fun AppsScreen(onBack: () -> Unit) {
                     selected = showSystem,
                     enabled = p.appMode != AppMode.OFF,
                     onClick = { showSystem = !showSystem },
+                    colors = chipColors,
                     label = { Text(stringResource(R.string.apps_system)) },
                     leadingIcon = if (showSystem) {
                         { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }

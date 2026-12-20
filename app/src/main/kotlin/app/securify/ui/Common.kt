@@ -119,9 +119,9 @@ class MorphingPolygonShape(
         matrix.reset()
         matrix.scale(size.width, size.height)
         if (rotationDegrees != 0f) {
-            matrix.translate(-0.5f, -0.5f)
-            matrix.rotateZ(rotationDegrees)
             matrix.translate(0.5f, 0.5f)
+            matrix.rotateZ(rotationDegrees)
+            matrix.translate(-0.5f, -0.5f)
         }
         path.transform(matrix)
         return Outline.Generic(path)
@@ -246,7 +246,7 @@ fun ScreenTopBar(
             scrolledContainerColor = Color.Transparent,
             titleContentColor = MaterialTheme.colorScheme.onSurface,
             navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-            actionIconContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            actionIconContentColor = MaterialTheme.colorScheme.onSurface,
         ),
     )
 }
@@ -659,11 +659,23 @@ fun ExpressiveTextField(
         maxLines = maxLines,
         shape = shape,
         colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = c.onSurface,
+            unfocusedTextColor = c.onSurface,
+            disabledTextColor = c.onSurface.copy(alpha = 0.5f),
+            cursorColor = c.primary,
             focusedContainerColor = adaptiveContainerColor(c.surfaceContainerHigh, alphaMultiplier = 1.1f),
             unfocusedContainerColor = adaptiveContainerColor(c.surfaceContainer, alphaMultiplier = 1.05f),
             disabledContainerColor = adaptiveContainerColor(c.surfaceContainerLow),
             focusedBorderColor = c.primary,
             unfocusedBorderColor = c.outlineVariant,
+            focusedLeadingIconColor = c.onSurfaceVariant,
+            unfocusedLeadingIconColor = c.onSurfaceVariant,
+            focusedTrailingIconColor = c.onSurfaceVariant,
+            unfocusedTrailingIconColor = c.onSurfaceVariant,
+            focusedLabelColor = c.primary,
+            unfocusedLabelColor = c.onSurfaceVariant,
+            focusedPlaceholderColor = c.onSurfaceVariant,
+            unfocusedPlaceholderColor = c.onSurfaceVariant,
         ),
     )
 }

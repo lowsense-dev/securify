@@ -256,6 +256,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                         },
                         colors = IconButtonDefaults.filledTonalIconButtonColors(
                             containerColor = adaptiveContainerColor(c.surfaceContainerHigh, 1.05f),
+                            contentColor = c.onSurface,
                         ),
                     ) {
                         Icon(Icons.Rounded.RestartAlt, stringResource(R.string.wallpaper_reset), Modifier.size(20.dp))
@@ -650,6 +651,13 @@ private fun ColorSpecControlsTab(
 ) {
     val c = MaterialTheme.colorScheme
 
+    val toggleColors = FilledTonalToggleButtonDefaults.colors(
+        containerColor = c.surfaceContainerHighest.copy(alpha = 0.78f),
+        contentColor = c.onSurfaceVariant,
+        checkedContainerColor = c.primaryContainer,
+        checkedContentColor = c.onPrimaryContainer,
+    )
+
     Text(stringResource(R.string.theme_mode), style = MaterialTheme.typography.labelLarge, color = c.primary)
     Row(
         Modifier.fillMaxWidth(),
@@ -670,6 +678,7 @@ private fun ColorSpecControlsTab(
                     modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
+                colors = toggleColors,
                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 Icon(icon, null, Modifier.size(16.dp))
@@ -700,6 +709,7 @@ private fun ColorSpecControlsTab(
                     styles.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                     else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                 },
+                colors = toggleColors,
                 contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
             ) {
                 Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

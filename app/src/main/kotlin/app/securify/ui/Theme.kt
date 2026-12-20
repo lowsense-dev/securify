@@ -7,6 +7,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
@@ -233,6 +235,7 @@ fun SecurifyTheme(content: @Composable () -> Unit) {
         animate = true,
     ) {
         CompositionLocalProvider(
+            LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             LocalHazeState provides hazeState,
             LocalGlassStyle provides glassStyle,
             content = content,

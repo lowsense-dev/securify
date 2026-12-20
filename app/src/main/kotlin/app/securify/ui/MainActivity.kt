@@ -151,6 +151,7 @@ fun SecurifyApp() {
             .fillMaxSize()
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout)),
         containerColor = Color.Transparent,
+        contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
             Box(
