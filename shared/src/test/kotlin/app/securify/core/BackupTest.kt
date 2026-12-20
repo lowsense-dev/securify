@@ -61,6 +61,10 @@ class BackupTest {
             wallpaperDim = 0.35f,
             containerBlur = 22f,
             containerAlpha = 0.64f,
+            navBarStyle = NavBarStyle.DOCKED,
+            navBarLabels = NavBarLabels.HIDDEN,
+            navBarLayout = NavBarLayout.HORIZONTAL,
+            navBarIndicator = false,
         )
         val original = AppState(subs = listOf(sub), prefs = prefs)
         val fakeJpg = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 1, 2, 3, 4, 5)

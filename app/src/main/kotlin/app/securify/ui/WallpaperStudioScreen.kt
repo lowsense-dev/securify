@@ -48,6 +48,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Dock
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Opacity
 import androidx.compose.material.icons.rounded.OpenWith
@@ -103,6 +104,9 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import app.securify.R
 import app.securify.core.ColorStyle
+import app.securify.core.NavBarLabels
+import app.securify.core.NavBarLayout
+import app.securify.core.NavBarStyle
 import app.securify.core.Store
 import app.securify.core.ThemeMode
 import kotlinx.coroutines.launch
@@ -118,10 +122,11 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
     val loaded by WallpaperStore.loaded.collectAsState()
     val hasWallpaper = prefs.wallpaperEnabled && loaded.bitmap != null
 
-    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = Wallpaper, 1 = Colors
+    var tab by rememberSaveable { mutableIntStateOf(0) } // 0 = Wallpaper, 1 = Colors, 2 = Navbar
     var controlsVisible by rememberSaveable { mutableStateOf(true) }
     var picking by remember { mutableStateOf(false) }
     var sampleSwitch by remember { mutableStateOf(true) }
+    var previewNavIndex by remember { mutableIntStateOf(0) }
     var canvasSize by remember { mutableStateOf(IntSize(1, 1)) }
 
     var scale by remember(prefs.wallpaperPath, prefs.wallpaperScale) { mutableFloatStateOf(prefs.wallpaperScale) }
@@ -317,53 +322,65 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                 }
             }
 
-            // Live M3E container preview card (demonstrates real-time blur, opacity, shape, switch & colors)
+            // Live M3E preview above the sheet: container card or live bottom navigation bar
             AnimatedVisibility(visible = controlsVisible, enter = fadeIn(), exit = fadeOut()) {
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .glassSurface(RoundedCornerShape(24.dp), c.surfaceContainer)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        Modifier
-                            .size(44.dp)
-                            .clip(MaterialShapes.Cookie12Sided.toShape())
-                            .background(c.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            painterResource(R.drawable.ic_shield),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = c.onPrimary,
-                        )
-                    }
-                    Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                        Text(
-                            stringResource(R.string.wallpaper_preview_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = c.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            stringResource(
-                                R.string.wallpaper_preview_meta,
-                                blurDp.roundToInt(),
-                                (containerAlpha * 100f).roundToInt(),
-                            ),
-                            style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
-                            color = c.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    ExpressiveSwitch(
-                        checked = sampleSwitch,
-                        onCheckedChange = { sampleSwitch = it },
+                if (tab == 2) {
+                    AppNavigationBar(
+                        selectedIndex = previewNavIndex,
+                        onSelect = { previewNavIndex = it },
+                        style = prefs.navBarStyle,
+                        labels = prefs.navBarLabels,
+                        layout = prefs.navBarLayout,
+                        showIndicator = prefs.navBarIndicator,
+                        applyInsets = false,
                     )
+                } else {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .glassSurface(RoundedCornerShape(24.dp), c.surfaceContainer)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .clip(MaterialShapes.Cookie12Sided.toShape())
+                                .background(c.primary),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                painterResource(R.drawable.ic_shield),
+                                contentDescription = null,
+                                modifier = Modifier.size(22.dp),
+                                tint = c.onPrimary,
+                            )
+                        }
+                        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                            Text(
+                                stringResource(R.string.wallpaper_preview_title),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = c.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                stringResource(
+                                    R.string.wallpaper_preview_meta,
+                                    blurDp.roundToInt(),
+                                    (containerAlpha * 100f).roundToInt(),
+                                ),
+                                style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
+                                color = c.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        ExpressiveSwitch(
+                            checked = sampleSwitch,
+                            onCheckedChange = { sampleSwitch = it },
+                        )
+                    }
                 }
             }
         }
@@ -384,7 +401,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                     .glassSurface(RoundedCornerShape(28.dp), c.surfaceContainerHigh, alphaMultiplier = 1.08f)
                     .padding(16.dp),
             ) {
-                // Connected M3E ButtonGroup tabs: Wallpaper vs Colors
+                // Connected M3E ButtonGroup tabs: Wallpaper / Colors / Navbar
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -392,6 +409,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                     val tabs = listOf(
                         Triple(0, R.string.wallpaper_tab, Icons.Rounded.Wallpaper),
                         Triple(1, R.string.colors_tab, Icons.Rounded.Palette),
+                        Triple(2, R.string.navbar_tab, Icons.Rounded.Dock),
                     )
                     tabs.forEach { (idx, labelRes, icon) ->
                         val selected = tab == idx
@@ -399,18 +417,27 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                             checked = selected,
                             onCheckedChange = { tab = idx },
                             modifier = Modifier.weight(1f),
-                            shapes = if (idx == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
-                            else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                            shapes = when (idx) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
                             colors = FilledTonalToggleButtonDefaults.colors(
                                 containerColor = c.surfaceContainerHighest.copy(alpha = 0.72f),
                                 contentColor = c.onSurfaceVariant,
                                 checkedContainerColor = c.primaryContainer,
                                 checkedContentColor = c.onPrimaryContainer,
                             ),
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 10.dp),
                         ) {
-                            Icon(icon, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Icon(icon, null, Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                stringResource(labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -473,7 +500,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                                 onDimChange = { v -> dim = v; pushLive() },
                                 onCommit = ::persistLive,
                             )
-                        } else {
+                        } else if (activeTab == 1) {
                             ColorSpecControlsTab(
                                 themeMode = prefs.themeMode,
                                 colorStyle = prefs.colorStyle,
@@ -484,6 +511,17 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                                 onColorStyle = { s -> Store.prefs { it.copy(colorStyle = s) } },
                                 onAccentSeed = { seed -> Store.prefs { it.copy(accentSeed = seed) } },
                                 onWallpaperDynamic = { v -> Store.prefs { it.copy(wallpaperDynamicColor = v) } },
+                            )
+                        } else {
+                            NavBarControlsTab(
+                                style = prefs.navBarStyle,
+                                labels = prefs.navBarLabels,
+                                layout = prefs.navBarLayout,
+                                showIndicator = prefs.navBarIndicator,
+                                onStyle = { s -> Store.prefs { it.copy(navBarStyle = s) } },
+                                onLabels = { l -> Store.prefs { it.copy(navBarLabels = l) } },
+                                onLayout = { l -> Store.prefs { it.copy(navBarLayout = l) } },
+                                onIndicator = { v -> Store.prefs { it.copy(navBarIndicator = v) } },
                             )
                         }
                     }
@@ -765,6 +803,116 @@ private fun ColorSpecControlsTab(
             }
             ExpressiveSwitch(checked = wallpaperDynamicColor, onCheckedChange = onWallpaperDynamic)
         }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun NavBarControlsTab(
+    style: NavBarStyle,
+    labels: NavBarLabels,
+    layout: NavBarLayout,
+    showIndicator: Boolean,
+    onStyle: (NavBarStyle) -> Unit,
+    onLabels: (NavBarLabels) -> Unit,
+    onLayout: (NavBarLayout) -> Unit,
+    onIndicator: (Boolean) -> Unit,
+) {
+    val c = MaterialTheme.colorScheme
+    val toggleColors = FilledTonalToggleButtonDefaults.colors(
+        containerColor = c.surfaceContainerHighest.copy(alpha = 0.78f),
+        contentColor = c.onSurfaceVariant,
+        checkedContainerColor = c.primaryContainer,
+        checkedContentColor = c.onPrimaryContainer,
+    )
+
+    Text(stringResource(R.string.navbar_style), style = MaterialTheme.typography.labelLarge, color = c.primary)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        val styles = listOf(
+            NavBarStyle.FLOATING to R.string.navbar_floating,
+            NavBarStyle.DOCKED to R.string.navbar_docked,
+        )
+        styles.forEachIndexed { idx, (s, labelRes) ->
+            FilledTonalToggleButton(
+                checked = style == s,
+                onCheckedChange = { onStyle(s) },
+                modifier = Modifier.weight(1f),
+                shapes = if (idx == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
+                else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                colors = toggleColors,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+            ) {
+                Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+
+    Text(stringResource(R.string.navbar_labels), style = MaterialTheme.typography.labelLarge, color = c.primary)
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+    ) {
+        val labelModes = listOf(
+            NavBarLabels.ALWAYS to R.string.navbar_labels_always,
+            NavBarLabels.SELECTED to R.string.navbar_labels_selected,
+            NavBarLabels.HIDDEN to R.string.navbar_labels_hidden,
+        )
+        labelModes.forEachIndexed { idx, (m, labelRes) ->
+            FilledTonalToggleButton(
+                checked = labels == m,
+                onCheckedChange = { onLabels(m) },
+                modifier = Modifier.weight(1f),
+                shapes = when (idx) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    labelModes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                colors = toggleColors,
+                contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+            ) {
+                Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+
+    if (labels != NavBarLabels.HIDDEN) {
+        Text(stringResource(R.string.navbar_layout), style = MaterialTheme.typography.labelLarge, color = c.primary)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        ) {
+            val layouts = listOf(
+                NavBarLayout.VERTICAL to R.string.navbar_layout_vertical,
+                NavBarLayout.HORIZONTAL to R.string.navbar_layout_horizontal,
+            )
+            layouts.forEachIndexed { idx, (l, labelRes) ->
+                FilledTonalToggleButton(
+                    checked = layout == l,
+                    onCheckedChange = { onLayout(l) },
+                    modifier = Modifier.weight(1f),
+                    shapes = if (idx == 0) ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    else ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                    colors = toggleColors,
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                ) {
+                    Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+
+    Row(
+        Modifier.fillMaxWidth().padding(top = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(stringResource(R.string.navbar_indicator), style = MaterialTheme.typography.titleSmall, color = c.onSurface)
+            Text(stringResource(R.string.navbar_indicator_hint), style = MaterialTheme.typography.bodySmall, color = c.onSurfaceVariant)
+        }
+        ExpressiveSwitch(checked = showIndicator, onCheckedChange = onIndicator)
     }
 }
 

@@ -62,6 +62,9 @@ enum class AppMode { OFF, ONLY, BYPASS }
 enum class SubAgent(val label: String) { SECURIFY("Securify"), V2RAYNG("v2rayNG"), HAPP("Happ"), INCY("INCY") }
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 enum class ColorStyle { TONAL_SPOT, EXPRESSIVE, VIBRANT, NEUTRAL }
+enum class NavBarStyle { FLOATING, DOCKED }
+enum class NavBarLabels { ALWAYS, SELECTED, HIDDEN }
+enum class NavBarLayout { VERTICAL, HORIZONTAL }
 
 data class Prefs(
     val selected: String? = null,
@@ -113,6 +116,10 @@ data class Prefs(
     val containerBlur: Float = 18f,
     /** Container fill opacity (0.12..1.0) over wallpaper. */
     val containerAlpha: Float = 0.72f,
+    val navBarStyle: NavBarStyle = NavBarStyle.FLOATING,
+    val navBarLabels: NavBarLabels = NavBarLabels.ALWAYS,
+    val navBarLayout: NavBarLayout = NavBarLayout.VERTICAL,
+    val navBarIndicator: Boolean = true,
 )
 
 data class AppState(val subs: List<Sub> = emptyList(), val prefs: Prefs = Prefs()) {
@@ -198,6 +205,10 @@ fun encode(s: AppState): JSONObject = JSONObject()
             .put("wallpaperDim", it.wallpaperDim.toDouble())
             .put("containerBlur", it.containerBlur.toDouble())
             .put("containerAlpha", it.containerAlpha.toDouble())
+            .put("navBarStyle", it.navBarStyle.name)
+            .put("navBarLabels", it.navBarLabels.name)
+            .put("navBarLayout", it.navBarLayout.name)
+            .put("navBarIndicator", it.navBarIndicator)
     })
 
 fun decode(j: JSONObject): AppState {
@@ -267,6 +278,10 @@ fun decode(j: JSONObject): AppState {
             .takeIf { it.isFinite() }?.coerceIn(0f, 36f) ?: d.containerBlur,
         containerAlpha = p.optDouble("containerAlpha", d.containerAlpha.toDouble()).toFloat()
             .takeIf { it.isFinite() }?.coerceIn(0.12f, 1f) ?: d.containerAlpha,
+        navBarStyle = runCatching { NavBarStyle.valueOf(p.getString("navBarStyle")) }.getOrDefault(d.navBarStyle),
+        navBarLabels = runCatching { NavBarLabels.valueOf(p.getString("navBarLabels")) }.getOrDefault(d.navBarLabels),
+        navBarLayout = runCatching { NavBarLayout.valueOf(p.getString("navBarLayout")) }.getOrDefault(d.navBarLayout),
+        navBarIndicator = p.optBoolean("navBarIndicator", d.navBarIndicator),
     )
     return AppState(subs, prefs)
 }

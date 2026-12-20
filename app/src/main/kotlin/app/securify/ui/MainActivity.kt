@@ -14,6 +14,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -36,6 +37,7 @@ import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationItemIconPosition
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ShortNavigationBar
 import androidx.compose.material3.ShortNavigationBarItem
@@ -50,12 +52,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.securify.R
+import app.securify.core.NavBarLabels
+import app.securify.core.NavBarLayout
+import app.securify.core.NavBarStyle
 import app.securify.core.Store
 import app.securify.vpn.SecurifyVpn
 
@@ -145,7 +152,7 @@ fun SecurifyApp() {
     }
 
     val c = MaterialTheme.colorScheme
-    val glass = LocalGlassStyle.current
+    val prefs = Store.state.collectAsState().value.prefs
 
     Scaffold(
         modifier = Modifier
@@ -155,59 +162,15 @@ fun SecurifyApp() {
         contentColor = c.onBackground,
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .windowInsetsPadding(WindowInsets.navigationBars)
-                    .padding(horizontal = if (glass.wallpaperActive) 18.dp else 0.dp, vertical = if (glass.wallpaperActive) 10.dp else 0.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                val navShape = if (glass.wallpaperActive) RoundedCornerShape(32.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-                Box(
-                    Modifier
-                        .then(if (glass.wallpaperActive) Modifier.widthIn(max = 460.dp) else Modifier.fillMaxWidth())
-                        .glassSurface(
-                            shape = navShape,
-                            color = c.surfaceContainer,
-                            alphaMultiplier = 1.06f,
-                        ),
-                ) {
-                    ShortNavigationBar(
-                        containerColor = Color.Transparent,
-                        contentColor = c.onSurface,
-                        windowInsets = WindowInsets(0),
-                    ) {
-                        navTabs.forEachIndexed { index, tab ->
-                            val selected = current == index
-                            ShortNavigationBarItem(
-                                selected = selected,
-                                onClick = { current = index },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = stringResource(tab.label),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(tab.label),
-                                        style = MaterialTheme.typography.labelMedium,
-                                        maxLines = 1,
-                                    )
-                                },
-                                colors = ShortNavigationBarItemDefaults.colors(
-                                    selectedIconColor = c.onSecondaryContainer,
-                                    selectedTextColorTopIconPosition = c.onSurface,
-                                    selectedTextColorStartIconPosition = c.onSurface,
-                                    selectedIndicatorColor = c.secondaryContainer,
-                                    unselectedIconColor = c.onSurfaceVariant,
-                                    unselectedTextColor = c.onSurfaceVariant,
-                                ),
-                            )
-                        }
-                    }
-                }
-            }
+            AppNavigationBar(
+                selectedIndex = current,
+                onSelect = { current = it },
+                style = prefs.navBarStyle,
+                labels = prefs.navBarLabels,
+                layout = prefs.navBarLayout,
+                showIndicator = prefs.navBarIndicator,
+                applyInsets = true,
+            )
         },
     ) { pad ->
         Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad)) {
@@ -226,6 +189,109 @@ fun SecurifyApp() {
                         onApps = { overlay = "apps" },
                         onRules = { overlay = "rules" },
                         onLogs = { overlay = "logs" },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun AppNavigationBar(
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    style: NavBarStyle,
+    labels: NavBarLabels,
+    layout: NavBarLayout,
+    showIndicator: Boolean,
+    applyInsets: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = MaterialTheme.colorScheme
+    val glass = LocalGlassStyle.current
+    val floating = style == NavBarStyle.FLOATING
+    val navShape = if (floating) RoundedCornerShape(32.dp) else RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+    val iconPos = if (layout == NavBarLayout.HORIZONTAL && labels != NavBarLabels.HIDDEN) {
+        NavigationItemIconPosition.Start
+    } else {
+        NavigationItemIconPosition.Top
+    }
+
+    val outerMod = if (floating) {
+        modifier
+            .fillMaxWidth()
+            .then(if (applyInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+            .padding(horizontal = 20.dp, vertical = 10.dp)
+    } else {
+        modifier.fillMaxWidth()
+    }
+
+    val barContainerMod = if (floating) {
+        Modifier
+            .widthIn(max = 460.dp)
+            .then(if (!glass.wallpaperActive) Modifier.shadow(6.dp, navShape, clip = false) else Modifier)
+            .glassSurface(
+                shape = navShape,
+                color = if (glass.wallpaperActive) c.surfaceContainer else c.surfaceContainerHigh,
+                alphaMultiplier = 1.06f,
+            )
+            .then(
+                if (!glass.wallpaperActive) Modifier.border(0.75.dp, c.outlineVariant.copy(alpha = 0.45f), navShape)
+                else Modifier,
+            )
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .glassSurface(
+                shape = navShape,
+                color = c.surfaceContainer,
+                alphaMultiplier = 1.06f,
+            )
+            .then(if (applyInsets) Modifier.windowInsetsPadding(WindowInsets.navigationBars) else Modifier)
+    }
+
+    Box(outerMod, contentAlignment = Alignment.Center) {
+        Box(barContainerMod) {
+            ShortNavigationBar(
+                containerColor = Color.Transparent,
+                contentColor = c.onSurface,
+                windowInsets = WindowInsets(0),
+            ) {
+                navTabs.forEachIndexed { index, tab ->
+                    val selected = selectedIndex == index
+                    val showLabel = when (labels) {
+                        NavBarLabels.ALWAYS -> true
+                        NavBarLabels.SELECTED -> selected
+                        NavBarLabels.HIDDEN -> false
+                    }
+                    ShortNavigationBarItem(
+                        selected = selected,
+                        onClick = { onSelect(index) },
+                        iconPosition = iconPos,
+                        icon = {
+                            Icon(
+                                imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
+                                contentDescription = stringResource(tab.label),
+                            )
+                        },
+                        label = if (showLabel) {
+                            {
+                                Text(
+                                    stringResource(tab.label),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        } else null,
+                        colors = ShortNavigationBarItemDefaults.colors(
+                            selectedIconColor = if (showIndicator) c.onSecondaryContainer else c.primary,
+                            selectedTextColorTopIconPosition = if (showIndicator) c.onSurface else c.primary,
+                            selectedTextColorStartIconPosition = if (showIndicator) c.onSecondaryContainer else c.primary,
+                            selectedIndicatorColor = if (showIndicator) c.secondaryContainer else Color.Transparent,
+                            unselectedIconColor = c.onSurfaceVariant,
+                            unselectedTextColor = c.onSurfaceVariant,
+                        ),
                     )
                 }
             }
