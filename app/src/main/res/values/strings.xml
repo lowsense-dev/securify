@@ -211,4 +211,14 @@
     <string name="notif_submenu_summary">%1$d of %2$d items shown</string>
     <string name="spoof_submenu_default">Using real device values</string>
     <string name="spoof_submenu_active">%1$d custom values set</string>
+
+    <string name="sec_backup">Backup</string>
+    <string name="backup_export">Export everything (.zip)</string>
+    <string name="backup_export_hint">Subscriptions, spoof settings, rules, wallpaper &amp; theme</string>
+    <string name="backup_import">Restore from backup (.zip)</string>
+    <string name="backup_import_hint">Import all settings, subscriptions &amp; wallpaper from archive</string>
+    <string name="backup_export_ok">Backup exported</string>
+    <string name="backup_export_failed">Export failed: %1$s</string>
+    <string name="backup_import_ok">Backup restored (%1$d subscriptions)</string>
+    <string name="backup_import_failed">Restore failed: %1$s</string>
 </resources>

@@ -39,7 +39,6 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Schedule
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
@@ -230,14 +229,6 @@ private fun ConnectButton(state: VpnState, onClick: () -> Unit, size: Dp = 204.d
                     }
                     .clip(shape)
                     .background(c.primary.copy(alpha = haloAlpha)),
-            )
-        }
-
-        if (busy) {
-            CircularWavyProgressIndicator(
-                modifier = Modifier.size(size + 24.dp),
-                color = c.primary,
-                trackColor = c.primaryContainer.copy(alpha = 0.45f),
             )
         }
 

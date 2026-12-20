@@ -162,6 +162,40 @@ object WallpaperStore {
         loaded.value = LoadedWallpaper()
     }
 
+    suspend fun readRawBytes(ctx: Context, path: String): ByteArray? = withContext(Dispatchers.IO) {
+        if (path.isBlank()) return@withContext null
+        val file = File(ctx.filesDir, path)
+        if (!file.exists()) return@withContext null
+        runCatching { file.readBytes() }.getOrNull()
+    }
+
+    suspend fun importFromBytes(ctx: Context, bytes: ByteArray, previousPath: String): String? = withContext(Dispatchers.IO) {
+        val name = "wallpaper_${System.currentTimeMillis()}.jpg"
+        val outFile = File(ctx.filesDir, name)
+        val ok = runCatching {
+            FileOutputStream(outFile).use { fos ->
+                fos.write(bytes)
+                fos.fd.sync()
+            }
+            true
+        }.getOrDefault(false)
+        if (!ok) {
+            outFile.delete()
+            return@withContext null
+        }
+        val bmp = decodeFileScaled(outFile)
+        if (bmp == null) {
+            outFile.delete()
+            return@withContext null
+        }
+        if (previousPath.isNotBlank() && previousPath != name) {
+            runCatching { File(ctx.filesDir, previousPath).delete() }
+        }
+        val seed = extractSeedArgb(bmp)
+        loaded.value = LoadedWallpaper(path = name, bitmap = bmp.asImageBitmap(), extractedSeed = seed)
+        name
+    }
+
     /** Extracts a tasteful Material Color Utilities seed using QuantizerCelebi + Score on a 96px thumbnail. */
     private fun extractSeedArgb(bitmap: Bitmap): Int? = runCatching {
         val maxDim = maxOf(bitmap.width, bitmap.height).coerceAtLeast(1)

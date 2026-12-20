@@ -7,6 +7,8 @@ import android.os.Build
 import android.provider.Settings
 import android.text.format.DateUtils
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.AltRoute
 import androidx.compose.material.icons.automirrored.rounded.Rule
 import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Dns
@@ -40,6 +43,7 @@ import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Unarchive
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material.icons.rounded.Wallpaper
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -84,7 +88,12 @@ import app.securify.core.SubUpdateJob
 import app.securify.core.ThemeMode
 import app.securify.core.UpdateState
 import app.securify.core.Updater
+import app.securify.core.readBackupZip
+import app.securify.core.writeBackupZip
 import app.securify.vpn.SecurifyVpn
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -114,7 +123,68 @@ fun SettingsScreen(
     var notifExpanded by rememberSaveable { mutableStateOf(false) }
     var spoofExpanded by rememberSaveable { mutableStateOf(false) }
     var geoBusy by remember { mutableStateOf(false) }
+    var backupBusy by remember { mutableStateOf(false) }
     val restart = { SecurifyVpn.restartIfOn(ctx) }
+
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri == null || backupBusy) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            runCatching {
+                val snapshot = Store.state.value
+                val wpBytes = WallpaperStore.readRawBytes(ctx, snapshot.prefs.wallpaperPath)
+                withContext(Dispatchers.IO + NonCancellable) {
+                    val out = ctx.contentResolver.openOutputStream(uri) ?: error("Unable to open destination file")
+                    out.use { writeBackupZip(it, snapshot, wpBytes, appVersion = BuildConfig.VERSION_NAME) }
+                }
+            }.onSuccess {
+                Toast.makeText(ctx, R.string.backup_export_ok, Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                if (it !is CancellationException) {
+                    Toast.makeText(ctx, ctx.getString(R.string.backup_export_failed, it.message ?: it.toString()), Toast.LENGTH_LONG).show()
+                }
+            }
+            backupBusy = false
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null || backupBusy) return@rememberLauncherForActivityResult
+        backupBusy = true
+        scope.launch {
+            runCatching {
+                val payload = withContext(Dispatchers.IO + NonCancellable) {
+                    val input = ctx.contentResolver.openInputStream(uri) ?: error("Unable to read backup file")
+                    input.use { readBackupZip(it) }
+                }
+                val oldWpPath = Store.state.value.prefs.wallpaperPath
+                val restoredWpPath = if (payload.wallpaperBytes != null) {
+                    WallpaperStore.importFromBytes(ctx, payload.wallpaperBytes!!, oldWpPath)
+                } else {
+                    WallpaperStore.clear(ctx, oldWpPath)
+                    null
+                }
+                val finalState = payload.state.copy(
+                    prefs = payload.state.prefs.copy(
+                        wallpaperPath = restoredWpPath.orEmpty(),
+                        wallpaperEnabled = payload.state.prefs.wallpaperEnabled && restoredWpPath != null,
+                    ),
+                )
+                Store.update { finalState }
+                Store.pings.value = emptyMap()
+                SubUpdateJob.schedule(ctx, finalState.prefs.autoUpdate)
+                restart()
+                finalState.subs.size
+            }.onSuccess { subCount ->
+                Toast.makeText(ctx, ctx.getString(R.string.backup_import_ok, subCount), Toast.LENGTH_SHORT).show()
+            }.onFailure {
+                if (it !is CancellationException) {
+                    Toast.makeText(ctx, ctx.getString(R.string.backup_import_failed, it.message ?: it.toString()), Toast.LENGTH_LONG).show()
+                }
+            }
+            backupBusy = false
+        }
+    }
     fun updateGeo(src: GeoSource) {
         if (geoBusy) return
         geoBusy = true
@@ -484,6 +554,38 @@ fun SettingsScreen(
                         first = false,
                         last = true,
                         onClick = { editOs = true },
+                    )
+                }
+            }
+
+            item { SectionTitle(stringResource(R.string.sec_backup)) }
+            item {
+                SegmentedGroup {
+                    ExpressiveActionRow(
+                        title = stringResource(R.string.backup_export),
+                        summary = stringResource(R.string.backup_export_hint),
+                        icon = Icons.Rounded.Archive,
+                        enabled = !backupBusy,
+                        first = true,
+                        last = false,
+                        trailing = if (backupBusy) {
+                            { LoadingIndicator(Modifier.size(22.dp)) }
+                        } else null,
+                        onClick = {
+                            val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                            exportLauncher.launch("securify-backup-$stamp.zip")
+                        },
+                    )
+                    ExpressiveActionRow(
+                        title = stringResource(R.string.backup_import),
+                        summary = stringResource(R.string.backup_import_hint),
+                        icon = Icons.Rounded.Unarchive,
+                        enabled = !backupBusy,
+                        first = false,
+                        last = true,
+                        onClick = {
+                            importLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed", "application/octet-stream", "*/*"))
+                        },
                     )
                 }
             }

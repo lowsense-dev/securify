@@ -214,4 +214,14 @@
     <string name="notif_submenu_summary">Включено пунктов: %1$d из %2$d</string>
     <string name="spoof_submenu_default">Используются реальные данные устройства</string>
     <string name="spoof_submenu_active">Задано подмен: %1$d</string>
+
+    <string name="sec_backup">Резервная копия</string>
+    <string name="backup_export">Экспортировать всё (.zip)</string>
+    <string name="backup_export_hint">Подписки, подмена HWID, правила, обои и все настройки темы</string>
+    <string name="backup_import">Восстановить из .zip</string>
+    <string name="backup_import_hint">Импортировать все настройки, подписки и обои из архива</string>
+    <string name="backup_export_ok">Бэкап сохранён</string>
+    <string name="backup_export_failed">Ошибка экспорта: %1$s</string>
+    <string name="backup_import_ok">Бэкап восстановлен (подписок: %1$d)</string>
+    <string name="backup_import_failed">Ошибка восстановления: %1$s</string>
 </resources>
