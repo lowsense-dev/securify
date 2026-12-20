@@ -51,8 +51,37 @@ jobs:
           done
           (cd dist && sha256sum *.apk > SHA256SUMS)
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      - name: Upload arm64-v8a APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: securify-nightly-${{ env.VERSION }}
-          path: dist/
+          path: dist/securify-${{ env.VERSION }}-arm64-v8a.apk
+          archive: false
+          retention-days: 30
+
+      - name: Upload armeabi-v7a APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/securify-${{ env.VERSION }}-armeabi-v7a.apk
+          archive: false
+          retention-days: 30
+
+      - name: Upload x86_64 APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/securify-${{ env.VERSION }}-x86_64.apk
+          archive: false
+          retention-days: 30
+
+      - name: Upload universal APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/securify-${{ env.VERSION }}-universal.apk
+          archive: false
+          retention-days: 30
+
+      - name: Upload SHA256SUMS
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: dist/SHA256SUMS
+          archive: false
           retention-days: 30
