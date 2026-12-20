@@ -4,7 +4,7 @@
 
 A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](https://github.com/XTLS/Xray-core) for the tunnel and [Material 3 Expressive](https://m3.material.io) (Color Spec 2025) for the interface.
 
-[Download Securify](../../releases/latest) · [What's new in 1.8.0](.github/release-notes/v1.8.0.md#english)
+[Download Securify](../../releases/latest) · [What's new in 2.0.0](.github/release-notes/v2.0.0.md#english)
 
 ## Features
 
