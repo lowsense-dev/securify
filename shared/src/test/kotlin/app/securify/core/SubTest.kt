@@ -78,4 +78,42 @@ class SubTest {
         assertEquals(prefs, back)
         assertEquals(Prefs(), decode(JSONObject()).prefs)
     }
+
+    @Test
+    fun appearanceAndWallpaperPrefsSurviveRoundtripAndClampInvalidValues() {
+        val prefs = Prefs(
+            themeMode = ThemeMode.DARK,
+            colorStyle = ColorStyle.EXPRESSIVE,
+            accentSeed = 0xFF1A73E8.toInt(),
+            wallpaperDynamicColor = false,
+            wallpaperEnabled = true,
+            wallpaperPath = "wallpaper_123.jpg",
+            wallpaperScale = 2.4f,
+            wallpaperOffsetX = -0.35f,
+            wallpaperOffsetY = 0.42f,
+            wallpaperDim = 0.4f,
+            containerBlur = 24f,
+            containerAlpha = 0.55f,
+        )
+        val back = decode(encode(AppState(prefs = prefs))).prefs
+        assertEquals(prefs, back)
+
+        val outOfBounds = JSONObject().put(
+            "prefs",
+            JSONObject()
+                .put("wallpaperScale", 99.0)
+                .put("wallpaperOffsetX", -10.0)
+                .put("wallpaperOffsetY", 10.0)
+                .put("wallpaperDim", 5.0)
+                .put("containerBlur", -20.0)
+                .put("containerAlpha", 0.01),
+        )
+        val clamped = decode(outOfBounds).prefs
+        assertEquals(4f, clamped.wallpaperScale)
+        assertEquals(-1.5f, clamped.wallpaperOffsetX)
+        assertEquals(1.5f, clamped.wallpaperOffsetY)
+        assertEquals(0.75f, clamped.wallpaperDim)
+        assertEquals(0f, clamped.containerBlur)
+        assertEquals(0.12f, clamped.containerAlpha)
+    }
 }

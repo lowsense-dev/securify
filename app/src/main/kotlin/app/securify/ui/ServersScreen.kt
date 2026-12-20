@@ -6,6 +6,8 @@ import android.net.Uri
 import android.text.format.DateUtils
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -32,8 +34,60 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Fingerprint
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.QrCodeScanner
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Speed
+import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDropdownMenuItem
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -48,8 +102,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -62,6 +118,7 @@ import androidx.compose.ui.unit.dp
 import app.securify.R
 import app.securify.core.MANUAL_ID
 import app.securify.core.PING_PENDING
+import app.securify.core.PingMethod
 import app.securify.core.Server
 import app.securify.core.SortMode
 import app.securify.core.Store
@@ -79,50 +136,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
-import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SnackbarHost
-import top.yukonga.miuix.kmp.basic.SnackbarHostState
-import top.yukonga.miuix.kmp.basic.SnackbarResult
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.Add
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Copy
-import top.yukonga.miuix.kmp.icon.extended.Delete
-import top.yukonga.miuix.kmp.icon.extended.Edit
-import top.yukonga.miuix.kmp.icon.extended.Help
-import top.yukonga.miuix.kmp.icon.extended.Layers
-import top.yukonga.miuix.kmp.icon.extended.Link
-import top.yukonga.miuix.kmp.icon.extended.Lock
-import top.yukonga.miuix.kmp.icon.extended.More
-import top.yukonga.miuix.kmp.icon.extended.Paste
-import top.yukonga.miuix.kmp.icon.extended.Pause
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Scan
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.icon.extended.Settings
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.icon.extended.Sort
-import top.yukonga.miuix.kmp.icon.extended.Stopwatch
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.RadioButtonLocation
-import top.yukonga.miuix.kmp.preference.RadioButtonPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.text.DateFormat
 import java.util.Date
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun ServersScreen(modifier: Modifier) {
     val ctx = LocalContext.current
@@ -132,8 +149,8 @@ fun ServersScreen(modifier: Modifier) {
     val snack = remember { SnackbarHostState() }
     var refreshing by remember { mutableStateOf(emptySet<String>()) }
     var importing by remember { mutableStateOf(false) }
-    var addOpen by rememberSaveable { mutableStateOf(false) }
-    var sortOpen by rememberSaveable { mutableStateOf(false) }
+    var addMenuOpen by remember { mutableStateOf(false) }
+    var sortMenuOpen by remember { mutableStateOf(false) }
     var manual by rememberSaveable { mutableStateOf(false) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
@@ -175,13 +192,13 @@ fun ServersScreen(modifier: Modifier) {
         if (Subs.subscriptionUrls(text).isEmpty()) runImport(text) else importText = text
     }
 
-    fun refresh(subs: List<Sub>) {
+    fun refresh(targets: List<Sub>) {
         scope.launch {
-            refreshing = refreshing + subs.map { it.id }
-            val failed = subs.firstNotNullOfOrNull { s ->
+            refreshing = refreshing + targets.map { it.id }
+            val failed = targets.firstNotNullOfOrNull { s ->
                 runCatching { withContext(Dispatchers.IO) { Subs.refresh(s) } }.exceptionOrNull()?.let { s to it }
             }
-            refreshing = refreshing - subs.map { it.id }.toSet()
+            refreshing = refreshing - targets.map { it.id }.toSet()
             failed?.let { (s, e) -> snack.showSnackbar(ctx.getString(R.string.refresh_failed, s.title, e.message ?: e.toString())) }
         }
     }
@@ -199,9 +216,11 @@ fun ServersScreen(modifier: Modifier) {
     }
 
     BackHandler(searching) { searching = false; searchQuery = "" }
+    val c = MaterialTheme.colorScheme
 
     Scaffold(
         modifier = modifier,
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         snackbarHost = { SnackbarHost(snack) },
         topBar = {
@@ -211,27 +230,70 @@ fun ServersScreen(modifier: Modifier) {
                 actions = {
                     if (searching) {
                         IconButton(onClick = { searching = false; searchQuery = "" }) {
-                            Icon(MiuixIcons.Clear, stringResource(R.string.close), Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Close, stringResource(R.string.close))
                         }
                     } else {
                         IconButton(enabled = list.isNotEmpty(), onClick = { searching = true }) {
-                            Icon(MiuixIcons.Search, stringResource(R.string.search_servers), Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Search, stringResource(R.string.search_servers))
                         }
-                        IconButton(onClick = { sortOpen = true }) {
-                            Icon(MiuixIcons.Sort, stringResource(R.string.sort), Modifier.size(20.dp))
+
+                        // Expressive grouped Sort & Ping-Method Menu
+                        Box {
+                            IconButton(onClick = { sortMenuOpen = true }) {
+                                Icon(Icons.AutoMirrored.Rounded.Sort, stringResource(R.string.sort))
+                            }
+                            SortAndPingMenu(
+                                expanded = sortMenuOpen,
+                                currentSort = app.prefs.sort,
+                                currentPing = app.prefs.ping,
+                                onDismiss = { sortMenuOpen = false },
+                                onSort = { mode ->
+                                    Store.prefs { it.copy(sort = mode) }
+                                    sortMenuOpen = false
+                                },
+                                onPingMethod = { method ->
+                                    Store.prefs { it.copy(ping = method) }
+                                    Store.pings.value = emptyMap()
+                                    sortMenuOpen = false
+                                },
+                            )
                         }
+
                         if (pings.containsValue(PING_PENDING)) {
-                            IconButton(onClick = { stopPing() }) {
-                                Icon(MiuixIcons.Pause, stringResource(R.string.ping_stop), Modifier.size(20.dp))
+                            FilledTonalIconButton(
+                                onClick = { stopPing() },
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = c.errorContainer,
+                                    contentColor = c.onErrorContainer,
+                                ),
+                            ) {
+                                Icon(Icons.Rounded.Stop, stringResource(R.string.ping_stop), Modifier.size(20.dp))
                             }
                         }
+
                         if (importing) {
-                            Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                                CircularProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
+                            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                                LoadingIndicator(Modifier.size(26.dp))
                             }
                         } else {
-                            IconButton(onClick = { addOpen = true }) {
-                                Icon(MiuixIcons.Add, stringResource(R.string.add), Modifier.size(22.dp))
+                            // Expressive Vibrant Add Subscription Menu
+                            Box(Modifier.padding(end = 6.dp)) {
+                                FilledTonalIconButton(
+                                    onClick = { addMenuOpen = true },
+                                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                        containerColor = c.primaryContainer,
+                                        contentColor = c.onPrimaryContainer,
+                                    ),
+                                ) {
+                                    Icon(Icons.Rounded.Add, stringResource(R.string.add))
+                                }
+                                AddSubscriptionMenu(
+                                    expanded = addMenuOpen,
+                                    onDismiss = { addMenuOpen = false },
+                                    onClipboard = { addMenuOpen = false; import(clipboardText(ctx)) },
+                                    onScan = { addMenuOpen = false; scanLaunch() },
+                                    onManual = { addMenuOpen = false; manual = true },
+                                )
                             }
                         }
                     }
@@ -240,110 +302,121 @@ fun ServersScreen(modifier: Modifier) {
         },
     ) { pad ->
         Column(Modifier.padding(pad)) {
-            if (searching) {
-                TextField(
+            AnimatedVisibility(visible = searching) {
+                ExpressiveTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).focusRequester(searchFocus),
-                    label = stringResource(R.string.search_servers),
-                    useLabelAsPlaceholder = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .focusRequester(searchFocus),
+                    placeholder = stringResource(R.string.search_servers),
                     singleLine = true,
-                    leadingIcon = { Icon(MiuixIcons.Search, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
-                    trailingIcon = {
-                        IconButton(onClick = { searchQuery = "" }) {
-                            Icon(MiuixIcons.Clear, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                    leadingIcon = { Icon(Icons.Rounded.Search, null, Modifier.size(20.dp)) },
+                    trailingIcon = if (searchQuery.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Rounded.Close, null, Modifier.size(18.dp))
+                            }
                         }
-                    },
+                    } else null,
                 )
             }
-            if (subs.size > 1) SubTabs(subs, page?.id) { id ->
-                scope.launch { pager.animateScrollToPage(subs.indexOfFirst { it.id == id }) }
+            if (subs.size > 1) {
+                SubTabs(subs, page?.id) { id ->
+                    scope.launch { pager.animateScrollToPage(subs.indexOfFirst { it.id == id }) }
+                }
             }
             if (subs.isEmpty()) {
-                EmptyState(onAdd = { addOpen = true })
+                EmptyState(onAdd = { addMenuOpen = true })
             } else {
                 HorizontalPager(pager, Modifier.weight(1f), key = { subs.getOrNull(it)?.id ?: it }) { index ->
                     val sub = subs.getOrNull(index) ?: return@HorizontalPager
                     val servers = sortServers(sub.servers, app.prefs.sort, pings).filter { fuzzyMatch(it.name, searchQuery) }
-                    val serverList: @Composable () -> Unit = { LazyColumn(
-                        Modifier.centeredContent(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 32.dp),
-                    ) {
-                        item(key = "sub:" + sub.id) {
-                            SubPanel(
-                                sub,
-                                refreshing = sub.id in refreshing,
-                                onRefresh = { refresh(listOf(sub)) },
-                                onPing = { pingAllServers(sub) },
-                                onDelete = {
-                                    Store.removeSub(sub.id)
-                                    scope.launch {
-                                        val r = snack.showSnackbar(
-                                            ctx.getString(R.string.sub_deleted, sub.title.ifEmpty { ctx.getString(R.string.manual_group) }),
-                                            ctx.getString(R.string.undo),
-                                        )
-                                        if (r == SnackbarResult.ActionPerformed) Store.putSub(sub)
+                    val serverList: @Composable () -> Unit = {
+                        LazyColumn(
+                            Modifier.centeredContent(),
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 28.dp),
+                        ) {
+                            item(key = "sub:" + sub.id) {
+                                SubPanel(
+                                    sub = sub,
+                                    refreshing = sub.id in refreshing,
+                                    onRefresh = { refresh(listOf(sub)) },
+                                    onPing = { pingAllServers(sub) },
+                                    onDelete = {
+                                        Store.removeSub(sub.id)
+                                        scope.launch {
+                                            val r = snack.showSnackbar(
+                                                ctx.getString(R.string.sub_deleted, sub.title.ifEmpty { ctx.getString(R.string.manual_group) }),
+                                                ctx.getString(R.string.undo),
+                                            )
+                                            if (r == SnackbarResult.ActionPerformed) Store.putSub(sub)
+                                        }
+                                    },
+                                    onSettings = { settingsSub = it },
+                                    modifier = Modifier.animateItem(),
+                                )
+                            }
+                            sub.auto?.let { a ->
+                                item(key = a.key) {
+                                    ServerRow(
+                                        s = a,
+                                        first = true,
+                                        last = true,
+                                        selected = a.key == app.selected?.key,
+                                        ping = null,
+                                        modifier = Modifier.animateItem().padding(bottom = 10.dp),
+                                    ) {
+                                        if (a.key != app.selected?.key) {
+                                            Store.prefs { it.copy(selected = a.key) }
+                                            SecurifyVpn.restartIfOn(ctx)
+                                        }
                                     }
-                                },
-                                onSettings = { settingsSub = it },
-                                modifier = Modifier.animateItem(),
-                            )
-                        }
-                        sub.auto?.let { a ->
-                            item(key = a.key) {
+                                }
+                            }
+                            itemsIndexed(servers, key = { _, s -> sub.id + "/" + s.key }) { i, s ->
                                 ServerRow(
-                                    a, first = true, last = true, selected = a.key == app.selected?.key, ping = null,
-                                    modifier = Modifier.animateItem().padding(bottom = 8.dp),
+                                    s = s,
+                                    first = i == 0,
+                                    last = i == servers.lastIndex,
+                                    selected = s.key == app.selected?.key,
+                                    ping = pings[s.key],
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .padding(bottom = if (i == servers.lastIndex) 0.dp else ListItemDefaults.SegmentedGap),
                                 ) {
-                                    if (a.key != app.selected?.key) {
-                                        Store.prefs { it.copy(selected = a.key) }
+                                    if (s.key != app.selected?.key) {
+                                        Store.prefs { it.copy(selected = s.key) }
                                         SecurifyVpn.restartIfOn(ctx)
                                     }
                                 }
                             }
                         }
-                        itemsIndexed(servers, key = { _, s -> sub.id + "/" + s.key }) { i, s ->
-                            ServerRow(
-                                s, first = i == 0, last = i == servers.lastIndex,
-                                selected = s.key == app.selected?.key, ping = pings[s.key],
-                                modifier = Modifier.animateItem(),
-                            ) {
-                                if (s.key != app.selected?.key) {
-                                    Store.prefs { it.copy(selected = s.key) }
-                                    SecurifyVpn.restartIfOn(ctx)
-                                }
-                            }
-                        }
-                    } }
+                    }
                     if (sub.url.isNotEmpty()) {
-                        PullToRefresh(
+                        val ptrState = rememberPullToRefreshState()
+                        PullToRefreshBox(
                             isRefreshing = sub.id in refreshing,
                             onRefresh = { if (sub.id !in refreshing) refresh(listOf(sub)) },
+                            state = ptrState,
                             modifier = Modifier.fillMaxSize(),
-                            refreshTexts = emptyList(),
-                            content = serverList,
-                        )
-                    } else serverList()
+                            indicator = {
+                                PullToRefreshDefaults.LoadingIndicator(
+                                    state = ptrState,
+                                    isRefreshing = sub.id in refreshing,
+                                    modifier = Modifier.align(Alignment.TopCenter),
+                                )
+                            },
+                        ) {
+                            serverList()
+                        }
+                    } else {
+                        serverList()
+                    }
                 }
             }
         }
-    }
-
-    if (addOpen) {
-        AddDialog(
-            onDismiss = { addOpen = false },
-            onClipboard = { addOpen = false; import(clipboardText(ctx)) },
-            onScan = { addOpen = false; scanLaunch() },
-            onManual = { addOpen = false; manual = true },
-        )
-    }
-
-    if (sortOpen) {
-        SortDialog(
-            current = app.prefs.sort,
-            onDismiss = { sortOpen = false },
-            onSelect = { mode -> Store.prefs { it.copy(sort = mode) }; sortOpen = false },
-        )
     }
 
     if (manual) ManualDialog(onDismiss = { manual = false }) { manual = false; import(it) }
@@ -368,6 +441,135 @@ fun ServersScreen(modifier: Modifier) {
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun AddSubscriptionMenu(
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onClipboard: () -> Unit,
+    onScan: () -> Unit,
+    onManual: () -> Unit,
+) {
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, 2),
+            containerColor = MenuDefaults.groupVibrantContainerColor,
+        ) {
+            DropdownMenuItem(
+                onClick = onClipboard,
+                text = { Text(stringResource(R.string.import_clipboard)) },
+                shape = MenuDefaults.leadingItemShape,
+                leadingIcon = { Icon(Icons.Rounded.ContentPaste, null, Modifier.size(20.dp)) },
+                colors = MenuDefaults.itemVibrantColors(),
+            )
+            DropdownMenuItem(
+                onClick = onScan,
+                text = { Text(stringResource(R.string.import_qr)) },
+                shape = MenuDefaults.trailingItemShape,
+                leadingIcon = { Icon(Icons.Rounded.QrCodeScanner, null, Modifier.size(20.dp)) },
+                colors = MenuDefaults.itemVibrantColors(),
+            )
+        }
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(1, 2),
+            containerColor = MenuDefaults.groupStandardContainerColor,
+        ) {
+            DropdownMenuItem(
+                onClick = onManual,
+                text = { Text(stringResource(R.string.import_manual)) },
+                shape = MenuDefaults.standaloneItemShape,
+                leadingIcon = { Icon(Icons.Rounded.EditNote, null, Modifier.size(20.dp)) },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun SortAndPingMenu(
+    expanded: Boolean,
+    currentSort: SortMode,
+    currentPing: PingMethod,
+    onDismiss: () -> Unit,
+    onSort: (SortMode) -> Unit,
+    onPingMethod: (PingMethod) -> Unit,
+) {
+    var showPingSubmenu by remember(expanded) { mutableStateOf(false) }
+    val sortItems = listOf(
+        SortMode.ORIGIN to R.string.sort_origin,
+        SortMode.NAME to R.string.sort_name,
+        SortMode.PING to R.string.sort_ping,
+    )
+    val pingItems = listOf(
+        PingMethod.TCP to "TCP",
+        PingMethod.ICMP to "ICMP",
+        PingMethod.REAL to stringResource(R.string.ping_real),
+    )
+
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+        val groupCount = if (showPingSubmenu) 3 else 2
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(0, groupCount),
+            containerColor = MenuDefaults.groupStandardContainerColor,
+        ) {
+            MenuDefaults.DropdownMenuGroupLabel {
+                Text(stringResource(R.string.sort), style = MaterialTheme.typography.labelMedium)
+            }
+            sortItems.forEachIndexed { idx, (mode, labelRes) ->
+                val selected = mode == currentSort
+                SelectableDropdownMenuItem(
+                    selected = selected,
+                    onClick = { onSort(mode) },
+                    text = { Text(stringResource(labelRes)) },
+                    shapes = MenuDefaults.itemShape(idx, sortItems.size),
+                    colors = MenuDefaults.selectableItemColors(),
+                    trailingContent = if (selected) {
+                        { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }
+                    } else null,
+                )
+            }
+        }
+        Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(1, groupCount),
+            containerColor = MenuDefaults.groupStandardContainerColor,
+        ) {
+            val chevronRot by animateFloatAsState(if (showPingSubmenu) 90f else 0f, label = "pingSubRot")
+            DropdownMenuItem(
+                onClick = { showPingSubmenu = !showPingSubmenu },
+                text = { Text(stringResource(R.string.ping_method)) },
+                shape = MenuDefaults.standaloneItemShape,
+                leadingIcon = { Icon(Icons.Rounded.Speed, null, Modifier.size(20.dp)) },
+                trailingContent = {
+                    Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp).rotate(chevronRot))
+                },
+            )
+        }
+        if (showPingSubmenu) {
+            Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(2, groupCount),
+                containerColor = MenuDefaults.groupVibrantContainerColor,
+            ) {
+                pingItems.forEachIndexed { idx, (method, label) ->
+                    val selected = method == currentPing
+                    SelectableDropdownMenuItem(
+                        selected = selected,
+                        onClick = { onPingMethod(method) },
+                        text = { Text(label) },
+                        shapes = MenuDefaults.itemShape(idx, pingItems.size),
+                        colors = MenuDefaults.selectableItemVibrantColors(),
+                        trailingContent = if (selected) {
+                            { Icon(Icons.Rounded.Check, null, Modifier.size(18.dp)) }
+                        } else null,
+                    )
+                }
+            }
+        }
+    }
+}
+
 @Composable
 private fun SubSettingsDialog(
     title: String,
@@ -381,7 +583,7 @@ private fun SubSettingsDialog(
 
     AppDialog(title = title, onDismiss = onDismiss) {
         Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-            TextField(
+            ExpressiveTextField(
                 value = name,
                 onValueChange = { name = it },
                 modifier = Modifier.fillMaxWidth(),
@@ -389,8 +591,8 @@ private fun SubSettingsDialog(
                 singleLine = true,
             )
             if (initial.url.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                TextField(
+                Spacer(Modifier.height(12.dp))
+                ExpressiveTextField(
                     value = url,
                     onValueChange = { url = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -408,9 +610,11 @@ private fun SubSettingsDialog(
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SubTabs(subs: List<Sub>, current: String?, onSelect: (String) -> Unit) {
     val haptic = LocalHapticFeedback.current
+    val c = MaterialTheme.colorScheme
     var order by remember(subs) { mutableStateOf(subs) }
     val rowState = rememberLazyListState()
     LaunchedEffect(current) {
@@ -430,25 +634,35 @@ private fun SubTabs(subs: List<Sub>, current: String?, onSelect: (String) -> Uni
     ) {
         items(order, key = { it.id }) { s ->
             ReorderableItem(reorder, key = s.id) { dragging ->
-                val scale by animateFloatAsState(if (dragging) 1.05f else 1f)
+                val scale by animateFloatAsState(if (dragging) 1.06f else 1f, label = "tabDragScale")
                 val selected = s.id == current
-                val colors = if (selected) ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary, contentColor = MiuixTheme.colorScheme.onPrimary)
-                else ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.secondaryContainer, contentColor = MiuixTheme.colorScheme.onSurface)
-                Button(
+                val corner by animateDpAsState(
+                    targetValue = if (selected) 50.dp else 14.dp,
+                    animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+                    label = "tabCorner",
+                )
+                val shape = RoundedCornerShape(corner)
+                Surface(
                     onClick = { onSelect(s.id) },
+                    shape = shape,
+                    color = if (selected) c.primary else adaptiveContainerColor(c.surfaceContainerHigh),
+                    contentColor = if (selected) c.onPrimary else c.onSurface,
                     modifier = Modifier
                         .graphicsLayer { scaleX = scale; scaleY = scale }
                         .longPressDraggableHandle(
                             onDragStarted = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                             onDragStopped = { Store.reorderSubs(order.map { it.id }) },
                         ),
-                    colors = colors,
-                    cornerRadius = 50.dp,
-                    minWidth = 0.dp,
-                    minHeight = 34.dp,
-                    insideMargin = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                 ) {
-                    Text(subTitle(s), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 180.dp), style = MiuixTheme.textStyles.footnote1)
+                    Text(
+                        subTitle(s),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier
+                            .widthIn(max = 180.dp)
+                            .padding(horizontal = 16.dp, vertical = 9.dp),
+                    )
                 }
             }
         }
@@ -461,34 +675,50 @@ fun sortServers(list: List<Server>, sort: SortMode, pings: Map<String, Long>): L
     SortMode.PING -> list.sortedBy { s -> pings[s.key]?.takeIf { it >= 0 } ?: Long.MAX_VALUE }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun EmptyState(onAdd: () -> Unit) {
+    val c = MaterialTheme.colorScheme
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
         Box(
-            Modifier.size(88.dp).clip(RoundedCornerShape(28.dp)).background(MiuixTheme.colorScheme.tertiaryContainer),
+            Modifier
+                .size(104.dp)
+                .clip(MaterialShapes.Flower.toShape())
+                .background(c.primaryContainer),
             contentAlignment = Alignment.Center,
-        ) { Icon(MiuixIcons.Layers, null, Modifier.size(36.dp), tint = MiuixTheme.colorScheme.primary) }
-        Text(stringResource(R.string.empty_title), style = MiuixTheme.textStyles.title4, modifier = Modifier.padding(top = 20.dp))
+        ) {
+            Icon(Icons.Rounded.Dns, null, Modifier.size(42.dp), tint = c.onPrimaryContainer)
+        }
+        Text(
+            stringResource(R.string.empty_title),
+            style = MaterialTheme.typography.headlineSmall,
+            color = c.onSurface,
+            modifier = Modifier.padding(top = 22.dp),
+        )
         Text(
             stringResource(R.string.empty_hint),
-            style = MiuixTheme.textStyles.body2, color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
+            style = MaterialTheme.typography.bodyMedium,
+            color = c.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 8.dp),
         )
         Button(
             onClick = onAdd,
-            modifier = Modifier.padding(top = 20.dp),
-            colors = ButtonDefaults.buttonColorsPrimary(),
+            modifier = Modifier.padding(top = 22.dp),
+            contentPadding = PaddingValues(horizontal = 22.dp, vertical = 14.dp),
         ) {
-            Icon(MiuixIcons.Add, null, Modifier.size(18.dp))
-            Text(stringResource(R.string.add_subscription), Modifier.padding(start = 8.dp))
+            Icon(Icons.Rounded.Add, null, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(R.string.add_subscription))
         }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun SubPanel(
     sub: Sub,
@@ -500,76 +730,116 @@ private fun SubPanel(
     modifier: Modifier,
 ) {
     val ctx = LocalContext.current
-    val c = MiuixTheme.colorScheme
+    val c = MaterialTheme.colorScheme
     val info = sub.info
     var menu by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf(false) }
     if (qr) QrDialog(subTitle(sub), sub.url) { qr = false }
-    if (menu) {
-        SubMenuDialog(
-            sub = sub,
-            onDismiss = { menu = false },
-            onQr = { qr = true },
-            onSettings = { onSettings(sub) },
-            onDelete = onDelete,
-        )
-    }
-    Card(
-        modifier = modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp),
-        cornerRadius = 18.dp,
-        insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .padding(top = 12.dp, bottom = 10.dp)
+            .glassSurface(RoundedCornerShape(26.dp), c.surfaceContainerHigh)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(subTitle(sub), style = MiuixTheme.textStyles.title4, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(
+                    subTitle(sub),
+                    style = MaterialTheme.typography.titleLarge,
+                    color = c.onSurface,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 val updated = if (sub.updatedAt > 0) " · " + DateUtils.getRelativeTimeSpanString(sub.updatedAt) else ""
                 Text(
                     pluralStringResource(R.plurals.servers, sub.servers.size, sub.servers.size) + updated,
-                    style = MiuixTheme.textStyles.footnote1, color = c.onSurfaceVariantSummary,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = c.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
-            IconButton(onClick = onPing, enabled = sub.servers.isNotEmpty()) {
-                Icon(MiuixIcons.Stopwatch, stringResource(R.string.ping_all), Modifier.size(20.dp))
+            FilledTonalIconButton(
+                onClick = onPing,
+                enabled = sub.servers.isNotEmpty(),
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = c.secondaryContainer,
+                    contentColor = c.onSecondaryContainer,
+                ),
+            ) {
+                Icon(Icons.Rounded.Speed, stringResource(R.string.ping_all), Modifier.size(20.dp))
             }
             if (sub.url.isNotEmpty()) {
-                if (refreshing) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(size = 18.dp, strokeWidth = 2.dp)
-                } else IconButton(onClick = onRefresh) {
-                    Icon(MiuixIcons.Refresh, stringResource(R.string.refresh), Modifier.size(20.dp))
+                Spacer(Modifier.width(6.dp))
+                if (refreshing) {
+                    Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        LoadingIndicator(Modifier.size(24.dp))
+                    }
+                } else {
+                    FilledTonalIconButton(
+                        onClick = onRefresh,
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = c.secondaryContainer,
+                            contentColor = c.onSecondaryContainer,
+                        ),
+                    ) {
+                        Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh), Modifier.size(20.dp))
+                    }
                 }
             }
-            IconButton(onClick = { menu = true }) { Icon(MiuixIcons.More, null, Modifier.size(20.dp)) }
+            Box {
+                IconButton(onClick = { menu = true }) {
+                    Icon(Icons.Rounded.MoreVert, null)
+                }
+                SubOverflowMenu(
+                    expanded = menu,
+                    sub = sub,
+                    onDismiss = { menu = false },
+                    onQr = { qr = true },
+                    onSettings = { onSettings(sub) },
+                    onDelete = onDelete,
+                )
+            }
         }
         info.announce?.let {
             Text(
                 it,
-                style = MiuixTheme.textStyles.footnote1,
-                color = c.onSurfaceVariantSummary,
-                maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = c.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
         val used = info.upload + info.download
         if (info.total > 0) {
-            LinearProgressIndicator(
-                Modifier.fillMaxWidth().padding(top = 14.dp),
-                progress = (used.toFloat() / info.total).coerceIn(0f, 1f),
-                height = 4.dp,
+            val fraction = (used.toFloat() / info.total).coerceIn(0f, 1f)
+            LinearWavyProgressIndicator(
+                progress = { fraction },
+                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                color = if (fraction > 0.9f) c.error else c.primary,
+                trackColor = c.surfaceContainerHighest,
             )
-            Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.traffic_left, ctx.bytes((info.total - used).coerceAtLeast(0))),
-                    style = MiuixTheme.textStyles.footnote1, modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                    color = c.onSurface,
+                    modifier = Modifier.weight(1f),
                 )
                 Text(
                     stringResource(R.string.traffic_of, ctx.bytes(used), ctx.bytes(info.total)),
-                    style = MiuixTheme.textStyles.footnote2, color = c.onSurfaceVariantSummary,
+                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                    color = c.onSurfaceVariant,
                 )
             }
         } else if (sub.url.isNotEmpty() && used > 0) {
             Text(
                 stringResource(R.string.traffic_unlimited, ctx.bytes(used)),
-                style = MiuixTheme.textStyles.footnote1, modifier = Modifier.padding(top = 10.dp),
+                style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+                color = c.onSurfaceVariant,
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
         if (info.expire > 0) {
@@ -579,16 +849,21 @@ private fun SubPanel(
             Text(
                 if (ms < System.currentTimeMillis()) stringResource(R.string.expired, date)
                 else stringResource(R.string.expires, date) + " · " + pluralStringResource(R.plurals.days_left, days, days),
-                style = MiuixTheme.textStyles.footnote1,
-                color = if (days < 3) c.error else c.onSurfaceVariantSummary,
+                style = MaterialTheme.typography.labelMedium,
+                color = if (days < 3) c.error else c.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
             )
         }
     }
 }
 
+/**
+ * M3E Grouped Overflow Menu with an expandable Export/Share submenu.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun SubMenuDialog(
+private fun SubOverflowMenu(
+    expanded: Boolean,
     sub: Sub,
     onDismiss: () -> Unit,
     onQr: () -> Unit,
@@ -597,191 +872,227 @@ private fun SubMenuDialog(
 ) {
     val ctx = LocalContext.current
     val info = sub.info
-    val c = MiuixTheme.colorScheme
+    val c = MaterialTheme.colorScheme
+    var exportExpanded by remember(expanded) { mutableStateOf(false) }
+
     fun act(f: () -> Unit) {
         onDismiss()
         f()
     }
-    AppDialog(title = subTitle(sub), onDismiss = onDismiss) {
-        Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState())) {
-            PrefGroup {
-                info.supportUrl?.let { url ->
-                    BasicComponent(title = stringResource(R.string.sub_support), startAction = { ActionIcon(MiuixIcons.Help) }, onClick = { act { openUri(ctx, url) } })
-                    RowDivider()
+
+    val hasLinks = info.supportUrl != null || info.webPageUrl != null
+    val hasUrl = sub.url.isNotEmpty()
+    val groups = mutableListOf<String>().apply {
+        if (hasUrl) add("exportTrigger")
+        if (hasUrl && exportExpanded) add("exportSubmenu")
+        if (hasLinks) add("links")
+        add("manage")
+    }
+
+    DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+        groups.forEachIndexed { gIdx, tag ->
+            if (gIdx > 0) Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+            when (tag) {
+                "exportTrigger" -> {
+                    val rot by animateFloatAsState(if (exportExpanded) 180f else 0f, label = "exportSubRot")
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(gIdx, groups.size),
+                        containerColor = MenuDefaults.groupStandardContainerColor,
+                    ) {
+                        DropdownMenuItem(
+                            onClick = { exportExpanded = !exportExpanded },
+                            text = { Text(stringResource(R.string.submenu_export)) },
+                            shape = MenuDefaults.standaloneItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.Share, null, Modifier.size(20.dp)) },
+                            trailingContent = { Icon(Icons.Rounded.ExpandMore, null, Modifier.size(18.dp).rotate(rot)) },
+                        )
+                    }
                 }
-                info.webPageUrl?.let { url ->
-                    BasicComponent(title = stringResource(R.string.sub_web), startAction = { ActionIcon(MiuixIcons.Link) }, onClick = { act { openUri(ctx, url) } })
-                    RowDivider()
+                "exportSubmenu" -> {
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(gIdx, groups.size),
+                        containerColor = MenuDefaults.groupVibrantContainerColor,
+                    ) {
+                        DropdownMenuItem(
+                            onClick = { act { copyText(ctx, sub.title, sub.url, sensitive = true) } },
+                            text = { Text(stringResource(R.string.copy_link)) },
+                            shape = MenuDefaults.leadingItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(20.dp)) },
+                            colors = MenuDefaults.itemVibrantColors(),
+                        )
+                        DropdownMenuItem(
+                            onClick = { act { shareText(ctx, sub.url) } },
+                            text = { Text(stringResource(R.string.share)) },
+                            shape = MenuDefaults.middleItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.Share, null, Modifier.size(20.dp)) },
+                            colors = MenuDefaults.itemVibrantColors(),
+                        )
+                        DropdownMenuItem(
+                            onClick = { act(onQr) },
+                            text = { Text(stringResource(R.string.show_qr)) },
+                            shape = MenuDefaults.middleItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.QrCode2, null, Modifier.size(20.dp)) },
+                            colors = MenuDefaults.itemVibrantColors(),
+                        )
+                        DropdownMenuItem(
+                            onClick = { act { copyText(ctx, "HWID", Subs.hwid(sub.url)) } },
+                            text = { Text(stringResource(R.string.copy_hwid)) },
+                            shape = MenuDefaults.trailingItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.Fingerprint, null, Modifier.size(20.dp)) },
+                            colors = MenuDefaults.itemVibrantColors(),
+                        )
+                    }
                 }
-                if (sub.url.isNotEmpty()) {
-                    BasicComponent(
-                        title = stringResource(R.string.copy_link),
-                        startAction = { ActionIcon(MiuixIcons.Copy) },
-                        onClick = { act { copyText(ctx, sub.title, sub.url, sensitive = true) } },
-                    )
-                    RowDivider()
-                    BasicComponent(
-                        title = stringResource(R.string.share),
-                        startAction = { ActionIcon(MiuixIcons.Share) },
-                        onClick = { act { shareText(ctx, sub.url) } },
-                    )
-                    RowDivider()
-                    BasicComponent(
-                        title = stringResource(R.string.show_qr),
-                        startAction = { ActionIcon(MiuixIcons.Scan) },
-                        onClick = { act(onQr) },
-                    )
-                    RowDivider()
-                    BasicComponent(
-                        title = stringResource(R.string.copy_hwid),
-                        startAction = { ActionIcon(MiuixIcons.Lock) },
-                        onClick = { act { copyText(ctx, "HWID", Subs.hwid(sub.url)) } },
-                    )
-                    RowDivider()
+                "links" -> {
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(gIdx, groups.size),
+                        containerColor = MenuDefaults.groupStandardContainerColor,
+                    ) {
+                        val linkItems = listOfNotNull(
+                            info.supportUrl?.let { Triple(R.string.sub_support, Icons.AutoMirrored.Rounded.HelpOutline, it) },
+                            info.webPageUrl?.let { Triple(R.string.sub_web, Icons.Rounded.Language, it) },
+                        )
+                        linkItems.forEachIndexed { i, (labelRes, icon, url) ->
+                            val itemShape = when {
+                                linkItems.size == 1 -> MenuDefaults.standaloneItemShape
+                                i == 0 -> MenuDefaults.leadingItemShape
+                                i == linkItems.lastIndex -> MenuDefaults.trailingItemShape
+                                else -> MenuDefaults.middleItemShape
+                            }
+                            DropdownMenuItem(
+                                onClick = { act { openUri(ctx, url) } },
+                                text = { Text(stringResource(labelRes)) },
+                                shape = itemShape,
+                                leadingIcon = { Icon(icon, null, Modifier.size(20.dp)) },
+                            )
+                        }
+                    }
                 }
-                BasicComponent(
-                    title = stringResource(R.string.sub_settings),
-                    startAction = { ActionIcon(MiuixIcons.Settings) },
-                    onClick = { act(onSettings) },
-                )
-                RowDivider()
-                BasicComponent(
-                    title = stringResource(R.string.delete),
-                    titleColor = BasicComponentDefaults.titleColor(color = c.error),
-                    startAction = { ActionIcon(MiuixIcons.Delete, c.error) },
-                    onClick = { act(onDelete) },
-                )
+                "manage" -> {
+                    DropdownMenuGroup(
+                        shapes = MenuDefaults.groupShape(gIdx, groups.size),
+                        containerColor = MenuDefaults.groupStandardContainerColor,
+                    ) {
+                        DropdownMenuItem(
+                            onClick = { act(onSettings) },
+                            text = { Text(stringResource(R.string.sub_settings)) },
+                            shape = MenuDefaults.leadingItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.Settings, null, Modifier.size(20.dp)) },
+                        )
+                        DropdownMenuItem(
+                            onClick = { act(onDelete) },
+                            text = { Text(stringResource(R.string.delete), color = c.error) },
+                            shape = MenuDefaults.trailingItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(20.dp), tint = c.error) },
+                        )
+                    }
+                }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(stringResource(R.string.close), onDismiss)
-        }
     }
-}
-
-@Composable
-private fun ActionIcon(icon: androidx.compose.ui.graphics.vector.ImageVector, tint: androidx.compose.ui.graphics.Color = MiuixTheme.colorScheme.onSurface) {
-    Icon(icon, null, Modifier.size(20.dp), tint = tint)
 }
 
 private fun openUri(ctx: Context, url: String) {
     runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun ServerRow(
-    s: Server, first: Boolean, last: Boolean, selected: Boolean, ping: Long?,
-    modifier: Modifier, onClick: () -> Unit,
+    s: Server,
+    first: Boolean,
+    last: Boolean,
+    selected: Boolean,
+    ping: Long?,
+    modifier: Modifier,
+    onClick: () -> Unit,
 ) {
     val ctx = LocalContext.current
-    val c = MiuixTheme.colorScheme
-    val shape = segmentShape(first, last)
+    val c = MaterialTheme.colorScheme
     val auto = s.group.isNotEmpty()
     var menu by remember { mutableStateOf(false) }
     var qr by remember { mutableStateOf(false) }
     if (qr) QrDialog(s.name, s.key) { qr = false }
-    if (menu) {
-        AppDialog(title = s.name, onDismiss = { menu = false }) {
-            PrefGroup {
-                BasicComponent(
-                    title = stringResource(R.string.copy_link),
-                    startAction = { ActionIcon(MiuixIcons.Copy) },
-                    onClick = { menu = false; copyText(ctx, s.name, s.key, sensitive = true) },
+
+    val topCorner by animateDpAsState(
+        targetValue = if (selected || first) 24.dp else 6.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "srvTop",
+    )
+    val bottomCorner by animateDpAsState(
+        targetValue = if (selected || last) 24.dp else 6.dp,
+        animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
+        label = "srvBot",
+    )
+    val shape = RoundedCornerShape(
+        topStart = topCorner,
+        topEnd = topCorner,
+        bottomStart = bottomCorner,
+        bottomEnd = bottomCorner,
+    )
+    val bgColor = if (selected) c.primaryContainer else c.surfaceContainer
+    val titleColor = if (selected) c.onPrimaryContainer else c.onSurface
+    val subColor = if (selected) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant
+
+    Box(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .glassSurface(shape = shape, color = bgColor, alphaMultiplier = if (selected) 1.08f else 1f)
+                .combinedClickable(onLongClick = if (auto) null else ({ menu = true }), onClick = onClick)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProtocolBadge(s.protocol, selected)
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(
+                    if (auto) stringResource(R.string.auto) else s.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = titleColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                RowDivider()
-                BasicComponent(
-                    title = stringResource(R.string.share),
-                    startAction = { ActionIcon(MiuixIcons.Share) },
-                    onClick = { menu = false; shareText(ctx, s.key) },
-                )
-                RowDivider()
-                BasicComponent(
-                    title = stringResource(R.string.show_qr),
-                    startAction = { ActionIcon(MiuixIcons.Scan) },
-                    onClick = { menu = false; qr = true },
+                Text(
+                    if (auto) stringResource(R.string.auto_hint, s.group.size)
+                    else listOf(protocolLabel(s.protocol), s.transport, s.security)
+                        .filter { it.isNotEmpty() && it != "none" }
+                        .joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
-                TextButton(stringResource(R.string.close), { menu = false })
-            }
+            PingLabel(ping)
         }
-    }
-    Row(
-        modifier.fillMaxWidth()
-            .clip(shape)
-            .background(if (selected) c.tertiaryContainer else c.surfaceContainer)
-            .combinedClickable(onLongClick = if (auto) null else ({ menu = true }), onClick = onClick),
-    ) {
-        Column {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp), verticalAlignment = Alignment.CenterVertically) {
-                ProtocolBadge(s.protocol, selected)
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text(
-                        if (auto) stringResource(R.string.auto) else s.name,
-                        style = MiuixTheme.textStyles.body1, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        if (auto) stringResource(R.string.auto_hint, s.group.size)
-                        else listOf(protocolLabel(s.protocol), s.transport, s.security).filter { it.isNotEmpty() && it != "none" }.joinToString(" · "),
-                        style = MiuixTheme.textStyles.footnote1, color = c.onSurfaceVariantSummary,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
+
+        DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(0, 1),
+                containerColor = MenuDefaults.groupStandardContainerColor,
+            ) {
+                MenuDefaults.DropdownMenuGroupLabel {
+                    Text(s.name, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelMedium)
                 }
-                PingLabel(ping)
-            }
-            if (!last) top.yukonga.miuix.kmp.basic.HorizontalDivider(Modifier.padding(start = 14.dp), color = c.dividerLine)
-        }
-    }
-}
-
-@Composable
-private fun AddDialog(onDismiss: () -> Unit, onClipboard: () -> Unit, onScan: () -> Unit, onManual: () -> Unit) {
-    AppDialog(title = stringResource(R.string.add_subscription), onDismiss = onDismiss) {
-        PrefGroup {
-            BasicComponent(
-                title = stringResource(R.string.import_clipboard),
-                startAction = { ActionIcon(MiuixIcons.Paste) },
-                onClick = onClipboard,
-            )
-            RowDivider()
-            BasicComponent(
-                title = stringResource(R.string.import_qr),
-                startAction = { ActionIcon(MiuixIcons.Scan) },
-                onClick = onScan,
-            )
-            RowDivider()
-            BasicComponent(
-                title = stringResource(R.string.import_manual),
-                startAction = { ActionIcon(MiuixIcons.Edit) },
-                onClick = onManual,
-            )
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(stringResource(R.string.cancel), onDismiss)
-        }
-    }
-}
-
-@Composable
-private fun SortDialog(current: SortMode, onDismiss: () -> Unit, onSelect: (SortMode) -> Unit) {
-    AppDialog(title = stringResource(R.string.sort), onDismiss = onDismiss) {
-        PrefGroup {
-            listOf(
-                SortMode.ORIGIN to R.string.sort_origin,
-                SortMode.NAME to R.string.sort_name,
-                SortMode.PING to R.string.sort_ping,
-            ).forEachIndexed { i, (mode, label) ->
-                if (i > 0) RowDivider()
-                RadioButtonPreference(
-                    title = stringResource(label),
-                    selected = mode == current,
-                    onClick = { onSelect(mode) },
-                    radioButtonLocation = RadioButtonLocation.End,
+                DropdownMenuItem(
+                    onClick = { menu = false; copyText(ctx, s.name, s.key, sensitive = true) },
+                    text = { Text(stringResource(R.string.copy_link)) },
+                    shape = MenuDefaults.leadingItemShape,
+                    leadingIcon = { Icon(Icons.Rounded.ContentCopy, null, Modifier.size(20.dp)) },
+                )
+                DropdownMenuItem(
+                    onClick = { menu = false; shareText(ctx, s.key) },
+                    text = { Text(stringResource(R.string.share)) },
+                    shape = MenuDefaults.middleItemShape,
+                    leadingIcon = { Icon(Icons.Rounded.Share, null, Modifier.size(20.dp)) },
+                )
+                DropdownMenuItem(
+                    onClick = { menu = false; qr = true },
+                    text = { Text(stringResource(R.string.show_qr)) },
+                    shape = MenuDefaults.trailingItemShape,
+                    leadingIcon = { Icon(Icons.Rounded.QrCode2, null, Modifier.size(20.dp)) },
                 )
             }
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.End) {
-            TextButton(stringResource(R.string.cancel), onDismiss)
         }
     }
 }
@@ -794,11 +1105,11 @@ private fun ManualDialog(onDismiss: () -> Unit, onAdd: (String) -> Unit) {
         summary = stringResource(R.string.manual_hint),
         onDismiss = onDismiss,
     ) {
-        TextField(
+        ExpressiveTextField(
             value = text,
             onValueChange = { text = it },
             modifier = Modifier.fillMaxWidth(),
-            label = "https://… / vless://…",
+            placeholder = "https://… / vless://…",
             minLines = 3,
             maxLines = 8,
         )

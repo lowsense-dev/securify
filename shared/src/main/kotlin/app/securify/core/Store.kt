@@ -60,6 +60,8 @@ enum class PingMethod { TCP, ICMP, REAL }
 enum class SortMode { ORIGIN, NAME, PING }
 enum class AppMode { OFF, ONLY, BYPASS }
 enum class SubAgent(val label: String) { SECURIFY("Securify"), V2RAYNG("v2rayNG"), HAPP("Happ"), INCY("INCY") }
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ColorStyle { TONAL_SPOT, EXPRESSIVE, VIBRANT, NEUTRAL }
 
 data class Prefs(
     val selected: String? = null,
@@ -93,6 +95,22 @@ data class Prefs(
     val notifSpeed: Boolean = true,
     val notifTraffic: Boolean = true,
     val notifTime: Boolean = true,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val colorStyle: ColorStyle = ColorStyle.TONAL_SPOT,
+    /** 0 means dynamic (wallpaper or system Monet, falling back to brand); non-zero is an explicit ARGB seed. */
+    val accentSeed: Int = 0,
+    val wallpaperDynamicColor: Boolean = true,
+    val wallpaperEnabled: Boolean = false,
+    val wallpaperPath: String = "",
+    val wallpaperScale: Float = 1f,
+    /** Normalized viewport fraction offset so positioning stays consistent across screen sizes. */
+    val wallpaperOffsetX: Float = 0f,
+    val wallpaperOffsetY: Float = 0f,
+    val wallpaperDim: Float = 0.25f,
+    /** Frosted backdrop blur radius in dp for containers over wallpaper. */
+    val containerBlur: Float = 18f,
+    /** Container fill opacity (0.12..1.0) over wallpaper. */
+    val containerAlpha: Float = 0.72f,
 )
 
 data class AppState(val subs: List<Sub> = emptyList(), val prefs: Prefs = Prefs()) {
@@ -168,6 +186,15 @@ fun encode(s: AppState): JSONObject = JSONObject()
             .put("notifServer", it.notifServer).put("notifSub", it.notifSub)
             .put("notifSpeed", it.notifSpeed).put("notifTraffic", it.notifTraffic)
             .put("notifTime", it.notifTime)
+            .put("themeMode", it.themeMode.name).put("colorStyle", it.colorStyle.name)
+            .put("accentSeed", it.accentSeed).put("wallpaperDynamicColor", it.wallpaperDynamicColor)
+            .put("wallpaperEnabled", it.wallpaperEnabled).put("wallpaperPath", it.wallpaperPath)
+            .put("wallpaperScale", it.wallpaperScale.toDouble())
+            .put("wallpaperOffsetX", it.wallpaperOffsetX.toDouble())
+            .put("wallpaperOffsetY", it.wallpaperOffsetY.toDouble())
+            .put("wallpaperDim", it.wallpaperDim.toDouble())
+            .put("containerBlur", it.containerBlur.toDouble())
+            .put("containerAlpha", it.containerAlpha.toDouble())
     })
 
 fun decode(j: JSONObject): AppState {
@@ -217,6 +244,24 @@ fun decode(j: JSONObject): AppState {
         notifSpeed = p.optBoolean("notifSpeed", d.notifSpeed),
         notifTraffic = p.optBoolean("notifTraffic", d.notifTraffic),
         notifTime = p.optBoolean("notifTime", d.notifTime),
+        themeMode = runCatching { ThemeMode.valueOf(p.getString("themeMode")) }.getOrDefault(d.themeMode),
+        colorStyle = runCatching { ColorStyle.valueOf(p.getString("colorStyle")) }.getOrDefault(d.colorStyle),
+        accentSeed = p.optInt("accentSeed", d.accentSeed),
+        wallpaperDynamicColor = p.optBoolean("wallpaperDynamicColor", d.wallpaperDynamicColor),
+        wallpaperEnabled = p.optBoolean("wallpaperEnabled", d.wallpaperEnabled),
+        wallpaperPath = p.optString("wallpaperPath", d.wallpaperPath),
+        wallpaperScale = p.optDouble("wallpaperScale", d.wallpaperScale.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(1f, 4f) ?: d.wallpaperScale,
+        wallpaperOffsetX = p.optDouble("wallpaperOffsetX", d.wallpaperOffsetX.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(-1.5f, 1.5f) ?: d.wallpaperOffsetX,
+        wallpaperOffsetY = p.optDouble("wallpaperOffsetY", d.wallpaperOffsetY.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(-1.5f, 1.5f) ?: d.wallpaperOffsetY,
+        wallpaperDim = p.optDouble("wallpaperDim", d.wallpaperDim.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(0f, 0.75f) ?: d.wallpaperDim,
+        containerBlur = p.optDouble("containerBlur", d.containerBlur.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(0f, 36f) ?: d.containerBlur,
+        containerAlpha = p.optDouble("containerAlpha", d.containerAlpha.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(0.12f, 1f) ?: d.containerAlpha,
     )
     return AppState(subs, prefs)
 }

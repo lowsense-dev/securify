@@ -2,7 +2,7 @@
 
 [English](README.md) | **Русский**
 
-Прокси-клиент для Android с TUN-режимом и подписками с HWID. Туннель поднимает [Xray](https://github.com/XTLS/Xray-core), интерфейс сделан на [Miuix](https://github.com/compose-miuix-ui/miuix).
+Прокси-клиент для Android с TUN-режимом и подписками с HWID. Туннель поднимает [Xray](https://github.com/XTLS/Xray-core), интерфейс сделан на [Material 3 Expressive](https://m3.material.io) (Color Spec 2025).
 
 [Скачать Securify](../../releases/latest) · [Что нового в 1.8.0](.github/release-notes/v1.8.0.md)
 
@@ -33,7 +33,7 @@
 - **Ярлыки на иконке** «Подключить» и «Отключить», поддержка системной «Постоянной VPN».
 - **Журнал Xray** с возможностью поделиться.
 - **Обновление из приложения** через GitHub Releases: APK под вашу архитектуру сверяется с `SHA256SUMS` и ставится системным установщиком. Проверка запускается только по нажатию, потому что трафик самого приложения идёт мимо VPN.
-- **Monet:** цвета приложения и иконки берутся из обоев, есть themed-иконка (Android 13+).
+- **Material 3 Expressive и свои обои:** динамическая палитра Color Spec 2025 (из своих обоев, системного Monet или пресетов), выразительные формы и меню, кастомные обои с перемещением/масштабированием и настройкой блюра и непрозрачности контейнеров.
 - **Язык:** русский и английский, выбирается по языку системы.
 
 ## Сборка
@@ -46,7 +46,7 @@
 
 APK появятся в `app/build/outputs/apk/release/`: под arm64-v8a, armeabi-v7a, x86_64 и universal.
 
-При первой сборке скачивается `libv2ray.aar` из [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) v26.10.31, сборка проверяет его SHA-256.
+При первой сборке скачивается `libv2ray.aar` из [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) v26.12.11, сборка проверяет его SHA-256.
 
 ### Подпись
 
@@ -87,7 +87,7 @@ git tag v1.0.1 && git push origin v1.0.1
 - `shared/` (`core/`): парсер ссылок и подписок, сборка конфига Xray, хранилище, пинг, geo-файлы и обновления. Общий модуль.
 - `vpn/SecurifyVpn`: поднимает TUN и передаёт его fd в Xray (`CoreController.startLoop`). Само приложение исключено из VPN, иначе исходящий трафик Xray зациклится.
 - Внешний IP определяется запросом к ip-api.com через отдельный HTTP-инбаунд Xray. Инбаунд слушает unix-сокет в приватной папке приложения, поэтому сторонние приложения не могут им воспользоваться.
-- `ui/`: Jetpack Compose и Miuix.
+- `ui/`: Jetpack Compose, Material 3 Expressive, MaterialKolor (Color Spec 2025) и Haze.
 
 ## Ограничения
 

@@ -1,6 +1,8 @@
 package app.securify.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +11,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.Terminal
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,6 +36,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -26,17 +45,8 @@ import androidx.compose.ui.unit.dp
 import app.securify.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Refresh
-import top.yukonga.miuix.kmp.icon.extended.Share
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun LogsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -47,36 +57,64 @@ fun LogsScreen(onBack: () -> Unit) {
         lines = withContext(Dispatchers.IO) { readLog() }
         lines?.lastIndex?.takeIf { it >= 0 }?.let { list.scrollToItem(it) }
     }
+    val c = MaterialTheme.colorScheme
 
     Scaffold(
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.logs),
-                navigationIcon = { IconButton(onClick = onBack) { Icon(MiuixIcons.ChevronBackward, null, Modifier.size(22.dp)) } },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.close))
+                    }
+                },
                 actions = {
                     IconButton(onClick = { reload++ }) {
-                        Icon(MiuixIcons.Refresh, stringResource(R.string.refresh), Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Refresh, stringResource(R.string.refresh))
                     }
                     IconButton(enabled = !lines.isNullOrEmpty(), onClick = { shareText(ctx, lines.orEmpty().joinToString("\n")) }) {
-                        Icon(MiuixIcons.Share, stringResource(R.string.share), Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Share, stringResource(R.string.share))
                     }
                 },
             )
         },
     ) { pad ->
         val l = lines
-        Box(Modifier.padding(pad).fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.padding(pad).fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp), contentAlignment = Alignment.Center) {
             when {
-                l == null -> CircularProgressIndicator(size = 28.dp, strokeWidth = 2.dp)
-                l.isEmpty() -> Text(stringResource(R.string.logs_empty), color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                l == null -> LoadingIndicator(Modifier.size(44.dp))
+                l.isEmpty() -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(
+                        Modifier
+                            .size(84.dp)
+                            .clip(MaterialShapes.SoftBurst.toShape())
+                            .background(c.secondaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(Icons.Rounded.Terminal, null, Modifier.size(34.dp), tint = c.onSecondaryContainer)
+                    }
+                    Text(
+                        stringResource(R.string.logs_empty),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = c.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 16.dp),
+                    )
+                }
                 else -> SelectionContainer {
-                    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(16.dp)) {
+                    LazyColumn(
+                        Modifier
+                            .fillMaxSize()
+                            .glassSurface(RoundedCornerShape(24.dp), c.surfaceContainer),
+                        state = list,
+                        contentPadding = PaddingValues(16.dp),
+                    ) {
                         items(l) {
                             Text(
                                 it,
-                                style = MiuixTheme.textStyles.footnote1.copy(fontFamily = FontFamily.Monospace),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                color = c.onSurfaceVariant,
                             )
                         }
                     }

@@ -5,6 +5,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +21,24 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,7 +48,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -42,25 +63,10 @@ import app.securify.core.AppMode
 import app.securify.core.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.Button
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.TabRow
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.extended.ChevronBackward
-import top.yukonga.miuix.kmp.icon.extended.Clear
-import top.yukonga.miuix.kmp.icon.extended.Search
-import top.yukonga.miuix.kmp.preference.CheckboxLocation
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 private class AppEntry(val pkg: String, val label: String, val system: Boolean)
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AppsScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -85,93 +91,150 @@ fun AppsScreen(onBack: () -> Unit) {
         }
     }
 
+    val c = MaterialTheme.colorScheme
+    val modes = listOf(
+        AppMode.OFF to R.string.apps_mode_off,
+        AppMode.ONLY to R.string.apps_mode_only,
+        AppMode.BYPASS to R.string.apps_mode_bypass,
+    )
+
     Scaffold(
+        containerColor = Color.Transparent,
         contentWindowInsets = WindowInsets(0),
         topBar = {
             ScreenTopBar(
                 title = stringResource(R.string.apps),
-                navigationIcon = { IconButton(onClick = onBack) { Icon(MiuixIcons.ChevronBackward, null, Modifier.size(22.dp)) } },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.close))
+                    }
+                },
             )
         },
     ) { pad ->
         Column(Modifier.padding(pad).centeredContent().padding(horizontal = 16.dp)) {
-            TabRow(
-                tabs = listOf(stringResource(R.string.apps_mode_off), stringResource(R.string.apps_mode_only), stringResource(R.string.apps_mode_bypass)),
-                selectedTabIndex = p.appMode.ordinal,
-                onTabSelected = { i -> Store.prefs { it.copy(appMode = AppMode.entries[i]) } },
-            )
-            TextField(
+            // Connected M3E ButtonGroup for split-tunneling mode
+            Row(
+                Modifier.fillMaxWidth().padding(top = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+            ) {
+                modes.forEachIndexed { idx, (mode, labelRes) ->
+                    val selected = p.appMode == mode
+                    FilledTonalToggleButton(
+                        checked = selected,
+                        onCheckedChange = { Store.prefs { it.copy(appMode = mode) } },
+                        modifier = Modifier.weight(1f),
+                        shapes = when (idx) {
+                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                            modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                        },
+                    ) {
+                        if (selected) {
+                            Icon(Icons.Rounded.Check, null, Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                        }
+                        Text(stringResource(labelRes), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+
+            ExpressiveTextField(
                 value = query,
                 onValueChange = { query = it },
                 modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                label = stringResource(R.string.search),
-                useLabelAsPlaceholder = true,
+                placeholder = stringResource(R.string.search),
                 singleLine = true,
                 enabled = p.appMode != AppMode.OFF,
-                leadingIcon = { Icon(MiuixIcons.Search, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null, Modifier.size(20.dp)) },
                 trailingIcon = if (query.isNotEmpty()) {
                     {
                         IconButton(onClick = { query = "" }) {
-                            Icon(MiuixIcons.Clear, null, Modifier.size(18.dp), tint = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            Icon(Icons.Rounded.Close, null, Modifier.size(18.dp))
                         }
                     }
                 } else null,
             )
-            Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterPill(stringResource(R.string.apps_user), showUser, p.appMode != AppMode.OFF) { showUser = !showUser }
-                FilterPill(stringResource(R.string.apps_system), showSystem, p.appMode != AppMode.OFF) { showSystem = !showSystem }
+
+            Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = showUser,
+                    enabled = p.appMode != AppMode.OFF,
+                    onClick = { showUser = !showUser },
+                    label = { Text(stringResource(R.string.apps_user)) },
+                    leadingIcon = if (showUser) {
+                        { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else null,
+                )
+                FilterChip(
+                    selected = showSystem,
+                    enabled = p.appMode != AppMode.OFF,
+                    onClick = { showSystem = !showSystem },
+                    label = { Text(stringResource(R.string.apps_system)) },
+                    leadingIcon = if (showSystem) {
+                        { Icon(Icons.Rounded.Check, null, Modifier.size(FilterChipDefaults.IconSize)) }
+                    } else null,
+                )
             }
+
             val list = apps
             if (list == null) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(size = 28.dp, strokeWidth = 2.dp)
+                    LoadingIndicator(Modifier.size(44.dp))
                 }
             } else {
                 val q = query.trim()
-                // picked apps stay visible, so a filter never hides what is already in the list
                 val shown = list.filter { a -> a.pkg in p.apps || (if (a.system) showSystem else showUser) }
                     .filter { q.isEmpty() || it.label.contains(q, true) || it.pkg.contains(q, true) }
-                LazyColumn(contentPadding = PaddingValues(top = 12.dp, bottom = 24.dp)) {
+                val active = p.appMode != AppMode.OFF
+
+                LazyColumn(
+                    contentPadding = PaddingValues(top = 10.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(ListItemDefaults.SegmentedGap),
+                ) {
                     itemsIndexed(shown, key = { _, a -> a.pkg }) { i, a ->
                         val on = a.pkg in p.apps
                         val toggle = { Store.prefs { it.copy(apps = if (on) it.apps - a.pkg else it.apps + a.pkg) } }
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .clip(segmentShape(i == 0, i == shown.lastIndex))
-                                .background(MiuixTheme.colorScheme.surfaceContainer),
+                        val shape = segmentShape(i == 0, i == shown.lastIndex)
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .glassSurface(
+                                    shape = shape,
+                                    color = if (on && active) c.primaryContainer else c.surfaceContainer,
+                                )
+                                .clickable(enabled = active, onClick = toggle)
+                                .alpha(if (active) 1f else 0.55f)
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            CheckboxPreference(
-                                title = a.label,
-                                summary = a.pkg,
+                            AppIcon(a.pkg)
+                            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                                Text(
+                                    a.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = if (on && active) c.onPrimaryContainer else c.onSurface,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    a.pkg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = if (on && active) c.onPrimaryContainer.copy(alpha = 0.78f) else c.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Checkbox(
                                 checked = on,
                                 onCheckedChange = { toggle() },
-                                enabled = p.appMode != AppMode.OFF,
-                                checkboxLocation = CheckboxLocation.End,
-                                startAction = { AppIcon(a.pkg) },
+                                enabled = active,
                             )
-                            if (i != shown.lastIndex) RowDivider()
                         }
                     }
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun FilterPill(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
-    val c = MiuixTheme.colorScheme
-    Button(
-        onClick = onClick,
-        enabled = enabled,
-        colors = if (selected) ButtonDefaults.buttonColors(color = c.primary, contentColor = c.onPrimary)
-        else ButtonDefaults.buttonColors(color = c.secondaryContainer, contentColor = c.onSurface),
-        cornerRadius = 50.dp,
-        minWidth = 0.dp,
-        minHeight = 32.dp,
-        insideMargin = PaddingValues(horizontal = 14.dp, vertical = 5.dp),
-    ) {
-        Text(label, style = MiuixTheme.textStyles.footnote1)
     }
 }
 
@@ -183,17 +246,18 @@ private fun AppIcon(pkg: String) {
     }
     val bitmap = icon
     if (bitmap != null) {
-        Image(bitmap, null, Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)))
+        Image(bitmap, null, Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)))
     } else {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(MiuixTheme.colorScheme.tertiaryContainer),
+            Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.secondaryContainer),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 pkg.substringAfterLast('.').take(1).uppercase(),
-                style = MiuixTheme.textStyles.body1,
-                color = MiuixTheme.colorScheme.onTertiaryContainer,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

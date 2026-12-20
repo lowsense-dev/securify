@@ -7,12 +7,15 @@ plugins {
 }
 
 val libv2ray = file("libs/libv2ray.aar")
-if (!libv2ray.exists()) {
-    val url = "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.10.31/libv2ray.aar"
+val libv2raySha = "228e169a49c44a7f49474c8eff900201c035f2e1abe16088dfeeaee491544d20"
+fun File.sha256(): String = MessageDigest.getInstance("SHA-256").digest(readBytes()).joinToString("") { "%02x".format(it) }
+if (!libv2ray.exists() || libv2ray.sha256() != libv2raySha) {
+    val url = "https://github.com/2dust/AndroidLibXrayLite/releases/download/v26.12.11/libv2ray.aar"
     val part = file("libs/libv2ray.aar.part").apply { parentFile.mkdirs() }
     uri(url).toURL().openStream().use { input -> part.outputStream().use { input.copyTo(it) } }
-    val sha = MessageDigest.getInstance("SHA-256").digest(part.readBytes()).joinToString("") { "%02x".format(it) }
-    check(sha == "2efdf731b1ed624eb1cb0d5a4d0aa95c0672e89f9702226d1ba2dc90308630b6") { "libv2ray.aar checksum mismatch: $sha" }
+    val sha = part.sha256()
+    check(sha == libv2raySha) { "libv2ray.aar checksum mismatch: $sha" }
+    libv2ray.delete()
     part.renameTo(libv2ray)
 }
 
@@ -80,13 +83,17 @@ android {
 dependencies {
     implementation(files("libs/libv2ray.aar"))
 
-    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.11.01"))
     implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.animation:animation")
     implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.compose.material:material-icons-extended")
+    implementation("androidx.graphics:graphics-shapes:1.1.0")
     implementation("androidx.activity:activity-compose:1.13.0")
-    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
-    implementation("top.yukonga.miuix.kmp:miuix-icons-android:0.9.4")
+    implementation("com.materialkolor:material-kolor-material3:6.1.0")
+    implementation("dev.chrisbanes.haze:haze:2.3.0")
+    implementation("dev.chrisbanes.haze:haze-blur:2.3.0")
     implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation("sh.calvin.reorderable:reorderable:3.1.0")
     implementation(project(":shared"))

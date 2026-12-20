@@ -1,0 +1,58 @@
+name: Nightly Build
+
+on:
+  push:
+    branches: ["2.0.0"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Optional version suffix (default: 2.0.0-nightly.<run_number>)"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  nightly:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: gradle/actions/wrapper-validation@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: Version
+        env:
+          REQUESTED_VERSION: ${{ inputs.version }}
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [ -n "$REQUESTED_VERSION" ]; then
+            VERSION="$REQUESTED_VERSION"
+          else
+            VERSION="2.0.0-nightly.${GITHUB_RUN_NUMBER}.${SHORT_SHA}"
+          fi
+          CODE=$(( 20000 + GITHUB_RUN_NUMBER ))
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "CODE=$CODE" >> "$GITHUB_ENV"
+
+      - name: Build nightly (debug-signed)
+        run: |
+          ./gradlew :shared:test :app:assembleRelease -PversionName="$VERSION" -PversionCode="$CODE"
+          mkdir -p dist
+          for f in app/build/outputs/apk/release/*.apk; do
+            abi=$(basename "$f" .apk | sed 's/^app-//; s/-release$//')
+            cp "$f" "dist/securify-$VERSION-$abi.apk"
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS)
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: securify-nightly-${{ env.VERSION }}
+          path: dist/
+          retention-days: 30

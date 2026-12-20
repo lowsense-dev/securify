@@ -2,7 +2,7 @@
 
 **English** | [Русский](README_RU.md)
 
-A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](https://github.com/XTLS/Xray-core) for the tunnel and [Miuix](https://github.com/compose-miuix-ui/miuix) for the interface.
+A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](https://github.com/XTLS/Xray-core) for the tunnel and [Material 3 Expressive](https://m3.material.io) (Color Spec 2025) for the interface.
 
 [Download Securify](../../releases/latest) · [What's new in 1.8.0](.github/release-notes/v1.8.0.md#english)
 
@@ -33,7 +33,7 @@ A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](
 - **Launcher shortcuts** to connect and disconnect, and support for the system "Always-on VPN".
 - **Xray log** viewer with sharing.
 - **In-app updates** from GitHub Releases: the APK for your ABI is checked against `SHA256SUMS` and installed through the system installer. The check runs only when you tap it, since the app's own traffic bypasses the VPN.
-- **Monet:** app and icon colors follow the wallpaper. Themed icon on Android 13+.
+- **Material 3 Expressive & Custom Wallpaper:** Color Spec 2025 dynamic palettes (from custom wallpaper, system Monet, or curated presets), expressive shapes and menus, plus custom wallpaper pan/zoom and adjustable frosted-glass blur and container opacity.
 - **Languages:** English and Russian, picked from the system language.
 
 ## Building
@@ -46,7 +46,7 @@ Requires JDK 21 and the Android SDK (compileSdk 37).
 
 The APKs land in `app/build/outputs/apk/release/`: arm64-v8a, armeabi-v7a, x86_64 and universal.
 
-The first build downloads `libv2ray.aar` from [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) v26.10.31 and checks its SHA-256.
+The first build downloads `libv2ray.aar` from [AndroidLibXrayLite](https://github.com/2dust/AndroidLibXrayLite) v26.12.11 and checks its SHA-256.
 
 ### Signing
 
@@ -87,7 +87,7 @@ Required repository secrets:
 - `shared/` (`core/`): link and subscription parsing, Xray config building, storage, ping, geo files and updates. The app uses it.
 - `vpn/SecurifyVpn`: brings up the TUN interface and hands its fd to Xray (`CoreController.startLoop`). The app itself is excluded from the VPN, otherwise Xray's outbound traffic would loop back into the tunnel.
 - The exit IP is looked up from ip-api.com through a separate Xray HTTP inbound. That inbound listens on a unix socket in the app's private directory, so other apps can't use it.
-- `ui/`: Jetpack Compose with Miuix.
+- `ui/`: Jetpack Compose with Material 3 Expressive, MaterialKolor (Color Spec 2025), and Haze backdrop blur.
 
 ## Limitations
 
