@@ -38,7 +38,7 @@ A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](
 
 ## Building
 
-Requires JDK 21 and the Android SDK (compileSdk 37).
+Requires JDK 21 and the Android SDK (compileSdk 37.2).
 
 ```sh
 ./gradlew :app:assembleRelease

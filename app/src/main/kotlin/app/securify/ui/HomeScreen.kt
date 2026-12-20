@@ -66,7 +66,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -74,7 +73,6 @@ import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.Morph
 import app.securify.R
 import app.securify.core.Store
-import app.securify.core.Traffic
 import app.securify.core.VpnState
 import app.securify.vpn.SecurifyVpn
 import kotlinx.coroutines.delay

@@ -26,7 +26,11 @@ fun secret(key: String, env: String): String? = keystore.getProperty(key) ?: Sys
 
 android {
     namespace = "app.securify"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.securify"

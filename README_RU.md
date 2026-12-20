@@ -38,7 +38,7 @@
 
 ## Сборка
 
-Нужны JDK 21 и Android SDK (compileSdk 37).
+Нужны JDK 21 и Android SDK (compileSdk 37.2).
 
 ```sh
 ./gradlew :app:assembleRelease
