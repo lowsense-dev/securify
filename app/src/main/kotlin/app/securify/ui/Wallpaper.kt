@@ -23,6 +23,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -69,6 +71,7 @@ data class LiveAppearanceOverride(
     val scale: Float,
     val offsetX: Float,
     val offsetY: Float,
+    val wallpaperBlurDp: Float,
     val dim: Float,
     val blurDp: Float,
     val containerAlpha: Float,
@@ -223,6 +226,7 @@ fun WallpaperBackdrop(
     scale: Float,
     offsetX: Float,
     offsetY: Float,
+    wallpaperBlur: Float,
     dim: Float,
     hazeState: HazeState,
     modifier: Modifier = Modifier,
@@ -238,6 +242,7 @@ fun WallpaperBackdrop(
     val effectiveScale = (live?.scale ?: scale).coerceIn(1f, 4f)
     val effectiveOffsetX = live?.offsetX ?: offsetX
     val effectiveOffsetY = live?.offsetY ?: offsetY
+    val effectiveWallpaperBlur = (live?.wallpaperBlurDp ?: wallpaperBlur).coerceIn(0f, 36f)
     val effectiveDim = (live?.dim ?: dim).coerceIn(0f, 0.75f)
 
     val bitmap = if (enabled) loaded.bitmap else null
@@ -260,17 +265,29 @@ fun WallpaperBackdrop(
             val drawWDp = with(density) { metrics.drawWidthPx.toDp() }
             val drawHDp = with(density) { metrics.drawHeightPx.toDp() }
 
-            Image(
-                bitmap = bitmap,
-                contentDescription = null,
-                contentScale = ContentScale.FillBounds,
-                modifier = Modifier
-                    .requiredSize(drawWDp, drawHDp)
-                    .graphicsLayer {
-                        translationX = tx
-                        translationY = ty
-                    },
-            )
+            val blurMod = if (effectiveWallpaperBlur > 0.5f) {
+                Modifier.blur(effectiveWallpaperBlur.dp, BlurredEdgeTreatment.Rectangle)
+            } else {
+                Modifier
+            }
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .then(blurMod),
+                contentAlignment = Alignment.Center,
+            ) {
+                Image(
+                    bitmap = bitmap,
+                    contentDescription = null,
+                    contentScale = ContentScale.FillBounds,
+                    modifier = Modifier
+                        .requiredSize(drawWDp, drawHDp)
+                        .graphicsLayer {
+                            translationX = tx
+                            translationY = ty
+                        },
+                )
+            }
             if (effectiveDim > 0.005f) {
                 Box(
                     Modifier

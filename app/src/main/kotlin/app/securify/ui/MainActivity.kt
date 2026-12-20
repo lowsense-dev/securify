@@ -74,6 +74,7 @@ class MainActivity : ComponentActivity() {
                         scale = prefs.wallpaperScale,
                         offsetX = prefs.wallpaperOffsetX,
                         offsetY = prefs.wallpaperOffsetY,
+                        wallpaperBlur = prefs.wallpaperBlur,
                         dim = prefs.wallpaperDim,
                         hazeState = hazeState,
                     )

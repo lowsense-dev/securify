@@ -192,6 +192,7 @@
     <string name="wallpaper_preview_title">Превью контейнера</string>
     <string name="wallpaper_preview_meta">Блюр %1$d dp · Непрозрачность %2$d%%</string>
     <string name="wallpaper_zoom">Масштаб</string>
+    <string name="wallpaper_blur">Блюр обоев</string>
     <string name="container_blur">Блюр контейнеров</string>
     <string name="container_opacity">Непрозрачность контейнеров</string>
     <string name="wallpaper_dim">Затемнение фона</string>

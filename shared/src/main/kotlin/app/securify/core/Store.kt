@@ -106,6 +106,8 @@ data class Prefs(
     /** Normalized viewport fraction offset so positioning stays consistent across screen sizes. */
     val wallpaperOffsetX: Float = 0f,
     val wallpaperOffsetY: Float = 0f,
+    /** Background blur radius in dp applied to the custom wallpaper itself. */
+    val wallpaperBlur: Float = 0f,
     val wallpaperDim: Float = 0.25f,
     /** Frosted backdrop blur radius in dp for containers over wallpaper. */
     val containerBlur: Float = 18f,
@@ -192,6 +194,7 @@ fun encode(s: AppState): JSONObject = JSONObject()
             .put("wallpaperScale", it.wallpaperScale.toDouble())
             .put("wallpaperOffsetX", it.wallpaperOffsetX.toDouble())
             .put("wallpaperOffsetY", it.wallpaperOffsetY.toDouble())
+            .put("wallpaperBlur", it.wallpaperBlur.toDouble())
             .put("wallpaperDim", it.wallpaperDim.toDouble())
             .put("containerBlur", it.containerBlur.toDouble())
             .put("containerAlpha", it.containerAlpha.toDouble())
@@ -256,6 +259,8 @@ fun decode(j: JSONObject): AppState {
             .takeIf { it.isFinite() }?.coerceIn(-1.5f, 1.5f) ?: d.wallpaperOffsetX,
         wallpaperOffsetY = p.optDouble("wallpaperOffsetY", d.wallpaperOffsetY.toDouble()).toFloat()
             .takeIf { it.isFinite() }?.coerceIn(-1.5f, 1.5f) ?: d.wallpaperOffsetY,
+        wallpaperBlur = p.optDouble("wallpaperBlur", d.wallpaperBlur.toDouble()).toFloat()
+            .takeIf { it.isFinite() }?.coerceIn(0f, 36f) ?: d.wallpaperBlur,
         wallpaperDim = p.optDouble("wallpaperDim", d.wallpaperDim.toDouble()).toFloat()
             .takeIf { it.isFinite() }?.coerceIn(0f, 0.75f) ?: d.wallpaperDim,
         containerBlur = p.optDouble("containerBlur", d.containerBlur.toDouble()).toFloat()

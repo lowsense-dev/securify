@@ -91,6 +91,7 @@ class SubTest {
             wallpaperScale = 2.4f,
             wallpaperOffsetX = -0.35f,
             wallpaperOffsetY = 0.42f,
+            wallpaperBlur = 14f,
             wallpaperDim = 0.4f,
             containerBlur = 24f,
             containerAlpha = 0.55f,
@@ -104,6 +105,7 @@ class SubTest {
                 .put("wallpaperScale", 99.0)
                 .put("wallpaperOffsetX", -10.0)
                 .put("wallpaperOffsetY", 10.0)
+                .put("wallpaperBlur", 120.0)
                 .put("wallpaperDim", 5.0)
                 .put("containerBlur", -20.0)
                 .put("containerAlpha", 0.01),
@@ -112,6 +114,7 @@ class SubTest {
         assertEquals(4f, clamped.wallpaperScale)
         assertEquals(-1.5f, clamped.wallpaperOffsetX)
         assertEquals(1.5f, clamped.wallpaperOffsetY)
+        assertEquals(36f, clamped.wallpaperBlur)
         assertEquals(0.75f, clamped.wallpaperDim)
         assertEquals(0f, clamped.containerBlur)
         assertEquals(0.12f, clamped.containerAlpha)

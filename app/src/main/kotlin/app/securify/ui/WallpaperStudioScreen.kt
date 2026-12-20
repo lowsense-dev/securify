@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -40,6 +41,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BlurCircular
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.Check
@@ -125,6 +127,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
     var scale by remember(prefs.wallpaperPath, prefs.wallpaperScale) { mutableFloatStateOf(prefs.wallpaperScale) }
     var offsetX by remember(prefs.wallpaperPath, prefs.wallpaperOffsetX) { mutableFloatStateOf(prefs.wallpaperOffsetX) }
     var offsetY by remember(prefs.wallpaperPath, prefs.wallpaperOffsetY) { mutableFloatStateOf(prefs.wallpaperOffsetY) }
+    var wallpaperBlur by remember(prefs.wallpaperBlur) { mutableFloatStateOf(prefs.wallpaperBlur) }
     var dim by remember(prefs.wallpaperDim) { mutableFloatStateOf(prefs.wallpaperDim) }
     var blurDp by remember(prefs.containerBlur) { mutableFloatStateOf(prefs.containerBlur) }
     var containerAlpha by remember(prefs.containerAlpha) { mutableFloatStateOf(prefs.containerAlpha) }
@@ -134,6 +137,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
             scale = scale,
             offsetX = offsetX,
             offsetY = offsetY,
+            wallpaperBlurDp = wallpaperBlur,
             dim = dim,
             blurDp = blurDp,
             containerAlpha = containerAlpha,
@@ -146,6 +150,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                 wallpaperScale = scale.coerceIn(1f, 4f),
                 wallpaperOffsetX = offsetX.coerceIn(-1.5f, 1.5f),
                 wallpaperOffsetY = offsetY.coerceIn(-1.5f, 1.5f),
+                wallpaperBlur = wallpaperBlur.coerceIn(0f, 36f),
                 wallpaperDim = dim.coerceIn(0f, 0.75f),
                 containerBlur = blurDp.coerceIn(0f, 36f),
                 containerAlpha = containerAlpha.coerceIn(0.12f, 1f),
@@ -416,8 +421,9 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                     Column(
                         Modifier
                             .fillMaxWidth()
+                            .heightIn(max = 360.dp)
                             .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         if (activeTab == 0) {
                             WallpaperControlsTab(
@@ -425,6 +431,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                                 enabled = prefs.wallpaperEnabled,
                                 picking = picking,
                                 scale = scale,
+                                wallpaperBlur = wallpaperBlur,
                                 blurDp = blurDp,
                                 containerAlpha = containerAlpha,
                                 dim = dim,
@@ -460,6 +467,7 @@ fun WallpaperStudioScreen(onBack: () -> Unit) {
                                     }
                                     pushLive()
                                 },
+                                onWallpaperBlurChange = { v -> wallpaperBlur = v; pushLive() },
                                 onBlurChange = { v -> blurDp = v; pushLive() },
                                 onAlphaChange = { v -> containerAlpha = v; pushLive() },
                                 onDimChange = { v -> dim = v; pushLive() },
@@ -492,6 +500,7 @@ private fun WallpaperControlsTab(
     enabled: Boolean,
     picking: Boolean,
     scale: Float,
+    wallpaperBlur: Float,
     blurDp: Float,
     containerAlpha: Float,
     dim: Float,
@@ -499,6 +508,7 @@ private fun WallpaperControlsTab(
     onToggleEnabled: (Boolean) -> Unit,
     onRemove: () -> Unit,
     onScaleChange: (Float) -> Unit,
+    onWallpaperBlurChange: (Float) -> Unit,
     onBlurChange: (Float) -> Unit,
     onAlphaChange: (Float) -> Unit,
     onDimChange: (Float) -> Unit,
@@ -553,6 +563,24 @@ private fun WallpaperControlsTab(
             onValueChangeFinished = onCommit,
         )
         StudioSliderRow(
+            icon = Icons.Rounded.BlurCircular,
+            label = stringResource(R.string.wallpaper_blur),
+            valueText = "${wallpaperBlur.roundToInt()} dp",
+            value = wallpaperBlur,
+            valueRange = 0f..36f,
+            onValueChange = onWallpaperBlurChange,
+            onValueChangeFinished = onCommit,
+        )
+        StudioSliderRow(
+            icon = Icons.Rounded.Contrast,
+            label = stringResource(R.string.wallpaper_dim),
+            valueText = "${(dim * 100f).roundToInt()}%",
+            value = dim,
+            valueRange = 0f..0.75f,
+            onValueChange = onDimChange,
+            onValueChangeFinished = onCommit,
+        )
+        StudioSliderRow(
             icon = Icons.Rounded.BlurOn,
             label = stringResource(R.string.container_blur),
             valueText = "${blurDp.roundToInt()} dp",
@@ -568,15 +596,6 @@ private fun WallpaperControlsTab(
             value = containerAlpha,
             valueRange = 0.12f..1f,
             onValueChange = onAlphaChange,
-            onValueChangeFinished = onCommit,
-        )
-        StudioSliderRow(
-            icon = Icons.Rounded.Contrast,
-            label = stringResource(R.string.wallpaper_dim),
-            valueText = "${(dim * 100f).roundToInt()}%",
-            value = dim,
-            valueRange = 0f..0.75f,
-            onValueChange = onDimChange,
             onValueChangeFinished = onCommit,
         )
     } else {

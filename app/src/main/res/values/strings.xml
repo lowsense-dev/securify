@@ -189,6 +189,7 @@
     <string name="wallpaper_preview_title">Container preview</string>
     <string name="wallpaper_preview_meta">Blur %1$d dp · Opacity %2$d%%</string>
     <string name="wallpaper_zoom">Zoom</string>
+    <string name="wallpaper_blur">Wallpaper blur</string>
     <string name="container_blur">Container blur</string>
     <string name="container_opacity">Container opacity</string>
     <string name="wallpaper_dim">Background dim</string>
