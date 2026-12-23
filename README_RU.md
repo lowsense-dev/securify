@@ -4,7 +4,7 @@
 
 Прокси-клиент для Android с TUN-режимом и подписками с HWID. Туннель поднимает [Xray](https://github.com/XTLS/Xray-core), интерфейс сделан на [Material 3 Expressive](https://m3.material.io) (Color Spec 2025).
 
-[Скачать Securify](../../releases/latest) · [Что нового в 2.0.0](.github/release-notes/v2.0.0.md)
+[Скачать Securify](../../releases/latest) · [Что нового в 2.1.0](.github/release-notes/v2.1.0.md)
 
 ## Возможности
 
