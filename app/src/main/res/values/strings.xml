@@ -47,7 +47,10 @@
     <string name="add">Add</string>
     <string name="cancel">Cancel</string>
     <string name="save">Save</string>
+    <string name="rename">Rename</string>
+    <string name="rename_server">Rename config</string>
     <string name="delete">Delete</string>
+    <string name="server_deleted">“%1$s” deleted</string>
     <string name="copy_link">Copy link</string>
     <string name="share">Share</string>
     <string name="copied">Copied</string>
@@ -93,6 +96,8 @@
     <string name="routing_hint">Russian sites and IPs can bypass the proxy</string>
     <string name="routing_all">Everything</string>
     <string name="routing_ru">RU direct</string>
+    <string name="lan_bypass">LAN bypass</string>
+    <string name="lan_bypass_hint">Route local network and private IP addresses directly</string>
     <string name="apps">Apps</string>
     <string name="apps_off">All apps use the VPN</string>
     <string name="apps_only_n">Only selected: %1$d</string>

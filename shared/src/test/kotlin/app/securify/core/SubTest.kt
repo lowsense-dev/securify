@@ -119,4 +119,43 @@ class SubTest {
         assertEquals(0f, clamped.containerBlur)
         assertEquals(0.12f, clamped.containerAlpha)
     }
+
+    @Test
+    fun lanBypassRoundtripsAndControlsPrivateIpRule() {
+        assertTrue(decode(JSONObject()).prefs.lanBypass)
+        val disabled = Prefs(lanBypass = false)
+        assertEquals(false, decode(encode(AppState(prefs = disabled))).prefs.lanBypass)
+
+        val server = parseEntry("vless://a1b2c3d4-e5f6-7890-abcd-ef1234567890@example.com:443?security=tls#DE")!!
+        val withLan = buildConfig(server, Prefs(lanBypass = true))
+        val withoutLan = buildConfig(server, Prefs(lanBypass = false))
+        assertTrue(withLan.contains("geoip:private"))
+        assertTrue(!withoutLan.contains("geoip:private"))
+    }
+
+    @Test
+    fun renameEntryUpdatesUriVmessAndJsonRemarks() {
+        val vless = "vless://a1b2c3d4-e5f6-7890-abcd-ef1234567890@example.com:443?security=tls#Old"
+        val vlessRenamed = renameEntry(vless, "My Server")
+        assertEquals("My Server", parseEntry(vlessRenamed)?.name)
+        assertTrue(vlessRenamed.endsWith("#My%20Server"))
+
+        val vmessJson = JSONObject()
+            .put("v", "2").put("ps", "Old VMess").put("add", "example.com").put("port", "443")
+            .put("id", "a1b2c3d4-e5f6-7890-abcd-ef1234567890").put("net", "tcp").put("tls", "tls")
+        val vmessRaw = "vmess://" + java.util.Base64.getEncoder().encodeToString(vmessJson.toString().toByteArray())
+        val vmessRenamed = renameEntry(vmessRaw, "New VMess")
+        assertEquals("New VMess", parseEntry(vmessRenamed)?.name)
+
+        val jsonCfg = JSONObject()
+            .put("remarks", "Old JSON")
+            .put("outbounds", JSONArray().put(
+                JSONObject().put("protocol", "vless").put("tag", "proxy")
+                    .put("settings", JSONObject().put("vnext", JSONArray().put(
+                        JSONObject().put("address", "example.com").put("port", 443)
+                    )))
+            )).toString()
+        val jsonRenamed = renameEntry(jsonCfg, "New JSON")
+        assertEquals("New JSON", parseEntry(jsonRenamed)?.name)
+    }
 }

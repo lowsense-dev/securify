@@ -27,6 +27,7 @@ class BackupTest {
         val prefs = Prefs(
             selected = sub.entries.first(),
             ruDirect = true,
+            lanBypass = false,
             appMode = AppMode.BYPASS,
             apps = setOf("com.example.one", "com.example.two"),
             ping = PingMethod.REAL,

@@ -2,11 +2,11 @@ name: Nightly Build
 
 on:
   push:
-    branches: ["2.0.0"]
+    branches: ["2.0.0", "2.1.0"]
   workflow_dispatch:
     inputs:
       version:
-        description: "Optional version suffix (default: 2.0.0-nightly.<run_number>)"
+        description: "Optional version suffix (default: 2.1.0-nightly.<run_number>)"
         type: string
 
 permissions:
@@ -35,9 +35,9 @@ jobs:
           if [ -n "$REQUESTED_VERSION" ]; then
             VERSION="$REQUESTED_VERSION"
           else
-            VERSION="2.0.0-nightly.${GITHUB_RUN_NUMBER}.${SHORT_SHA}"
+            VERSION="2.1.0-nightly.${GITHUB_RUN_NUMBER}.${SHORT_SHA}"
           fi
-          CODE=$(( 20000 + GITHUB_RUN_NUMBER ))
+          CODE=$(( 21000 + GITHUB_RUN_NUMBER ))
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "CODE=$CODE" >> "$GITHUB_ENV"
 

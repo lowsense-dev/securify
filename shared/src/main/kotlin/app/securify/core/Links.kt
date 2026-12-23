@@ -3,6 +3,7 @@ package app.securify.core
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLDecoder
+import java.net.URLEncoder
 import java.util.Base64
 
 class Server(
@@ -266,6 +267,33 @@ private fun parseJsonConfig(s: String): Server {
         ss?.optString("network")?.ifEmpty { null } ?: "tcp", ss?.optString("security")?.ifEmpty { null } ?: "none",
         ob, c,
     )
+}
+
+fun renameEntry(raw: String, newName: String): String {
+    val s = raw.trim()
+    val name = newName.trim()
+    if (s.startsWith("{")) {
+        return runCatching {
+            val c = JSONObject(s)
+            if (name.isEmpty()) c.remove("remarks") else c.put("remarks", name)
+            c.toString()
+        }.getOrDefault(s)
+    }
+    val scheme = s.substringBefore("://", "").lowercase()
+    if (scheme == "vmess") {
+        val rest = s.substringAfter("://")
+        val body = rest.substringBefore('#')
+        val decoded = runCatching { JSONObject(b64(body)) }.getOrNull()
+        if (decoded != null) {
+            decoded.put("ps", name)
+            val encoded = Base64.getEncoder().encodeToString(decoded.toString().toByteArray(Charsets.UTF_8))
+            return "vmess://$encoded"
+        }
+    }
+    val base = s.substringBefore('#')
+    if (name.isEmpty()) return base
+    val enc = URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+    return "$base#$enc"
 }
 
 fun protocolLabel(p: String) = when (p) {

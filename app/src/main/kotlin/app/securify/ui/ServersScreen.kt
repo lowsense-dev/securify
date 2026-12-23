@@ -47,6 +47,7 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Fingerprint
@@ -156,6 +157,7 @@ fun ServersScreen(modifier: Modifier) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchFocus = remember { FocusRequester() }
     var settingsSub by remember { mutableStateOf<Sub?>(null) }
+    var renameServer by remember { mutableStateOf<Server?>(null) }
     var importText by remember { mutableStateOf<String?>(null) }
     var pageId by rememberSaveable { mutableStateOf<String?>(null) }
     val subs = app.subs
@@ -393,6 +395,28 @@ fun ServersScreen(modifier: Modifier) {
                                     last = i == servers.lastIndex,
                                     selected = s.key == app.selected?.key,
                                     ping = pings[s.key],
+                                    onRename = if (sub.id == MANUAL_ID) ({ renameServer = s }) else null,
+                                    onDelete = if (sub.id == MANUAL_ID) {
+                                        {
+                                            val prevSub = sub
+                                            val prevSelected = app.prefs.selected
+                                            val wasSelected = s.key == app.selected?.key
+                                            Store.removeManualEntry(s.key)
+                                            if (wasSelected) SecurifyVpn.restartIfOn(ctx)
+                                            scope.launch {
+                                                val r = snack.showSnackbar(
+                                                    ctx.getString(R.string.server_deleted, s.name),
+                                                    ctx.getString(R.string.undo),
+                                                )
+                                                if (r == SnackbarResult.ActionPerformed) {
+                                                    Store.putSub(prevSub)
+                                                    if (prevSelected != null) {
+                                                        Store.prefs { it.copy(selected = prevSelected) }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else null,
                                     modifier = Modifier
                                         .animateItem()
                                         .padding(bottom = if (i == servers.lastIndex) 0.dp else ListItemDefaults.SegmentedGap),
@@ -447,6 +471,17 @@ fun ServersScreen(modifier: Modifier) {
                 Store.putSub(updated)
                 settingsSub = null
                 if (updated.url != sub.url && updated.url.isNotEmpty()) refresh(listOf(updated))
+            },
+        )
+    }
+
+    renameServer?.let { server ->
+        RenameServerDialog(
+            initialName = server.name,
+            onDismiss = { renameServer = null },
+            onSave = { newName ->
+                Store.renameManualEntry(server.key, newName)
+                renameServer = null
             },
         )
     }
@@ -1023,6 +1058,8 @@ private fun ServerRow(
     selected: Boolean,
     ping: Long?,
     modifier: Modifier,
+    onRename: (() -> Unit)? = null,
+    onDelete: (() -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val ctx = LocalContext.current
@@ -1085,8 +1122,10 @@ private fun ServerRow(
         }
 
         DropdownMenuPopup(expanded = menu, onDismissRequest = { menu = false }) {
+            val hasManage = onRename != null || onDelete != null
+            val groupCount = if (hasManage) 2 else 1
             DropdownMenuGroup(
-                shapes = MenuDefaults.groupShape(0, 1),
+                shapes = MenuDefaults.groupShape(0, groupCount),
                 containerColor = MenuDefaults.groupStandardContainerColor,
             ) {
                 MenuDefaults.DropdownMenuGroupLabel {
@@ -1117,7 +1156,55 @@ private fun ServerRow(
                     leadingIcon = { Icon(Icons.Rounded.QrCode2, null, Modifier.size(20.dp)) },
                 )
             }
+            if (hasManage) {
+                Spacer(Modifier.height(MenuDefaults.GroupSpacing))
+                DropdownMenuGroup(
+                    shapes = MenuDefaults.groupShape(1, groupCount),
+                    containerColor = MenuDefaults.groupStandardContainerColor,
+                ) {
+                    if (onRename != null) {
+                        DropdownMenuItem(
+                            onClick = { menu = false; onRename() },
+                            text = { Text(stringResource(R.string.rename)) },
+                            shape = if (onDelete != null) MenuDefaults.leadingItemShape else MenuDefaults.standaloneItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp)) },
+                        )
+                    }
+                    if (onDelete != null) {
+                        DropdownMenuItem(
+                            onClick = { menu = false; onDelete() },
+                            text = { Text(stringResource(R.string.delete), color = c.error) },
+                            shape = if (onRename != null) MenuDefaults.trailingItemShape else MenuDefaults.standaloneItemShape,
+                            leadingIcon = { Icon(Icons.Rounded.DeleteOutline, null, Modifier.size(20.dp), tint = c.error) },
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun RenameServerDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var name by rememberSaveable(initialName) { mutableStateOf(initialName) }
+    AppDialog(title = stringResource(R.string.rename_server), onDismiss = onDismiss) {
+        ExpressiveTextField(
+            value = name,
+            onValueChange = { name = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = stringResource(R.string.sub_name),
+            singleLine = true,
+        )
+        DialogButtons(
+            confirm = stringResource(R.string.save),
+            enabled = name.isNotBlank(),
+            onConfirm = { onSave(name.trim()) },
+            onDismiss = onDismiss,
+        )
     }
 }
 

@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
@@ -303,6 +304,15 @@ fun SettingsScreen(
                             restart()
                         },
                         first = true,
+                        last = false,
+                    )
+                    ExpressiveSwitchRow(
+                        title = stringResource(R.string.lan_bypass),
+                        summary = stringResource(R.string.lan_bypass_hint),
+                        icon = Icons.Rounded.Lan,
+                        checked = p.lanBypass,
+                        onCheckedChange = { v -> Store.prefs { it.copy(lanBypass = v) }; restart() },
+                        first = false,
                         last = false,
                     )
                     ExpressiveActionRow(

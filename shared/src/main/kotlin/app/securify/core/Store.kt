@@ -69,6 +69,7 @@ enum class NavBarLayout { VERTICAL, HORIZONTAL }
 data class Prefs(
     val selected: String? = null,
     val ruDirect: Boolean = false,
+    val lanBypass: Boolean = true,
     val appMode: AppMode = AppMode.OFF,
     val apps: Set<String> = emptySet(),
     val ping: PingMethod = PingMethod.TCP,
@@ -167,6 +168,43 @@ object Store {
 
     fun removeSub(id: String) = update { s -> s.copy(subs = s.subs.filter { it.id != id }) }
 
+    fun removeManualEntry(key: String) = update { s ->
+        val nextSubs = s.subs.mapNotNull { sub ->
+            if (sub.id != MANUAL_ID) sub
+            else {
+                val remaining = sub.entries.filterNot { it == key }
+                if (remaining.isEmpty()) null else sub.copy(entries = remaining, updatedAt = System.currentTimeMillis())
+            }
+        }
+        val nextSelected = if (s.prefs.selected == key) null else s.prefs.selected
+        s.copy(subs = nextSubs, prefs = s.prefs.copy(selected = nextSelected))
+    }
+
+    fun renameManualEntry(oldKey: String, newName: String): String? {
+        val renamed = renameEntry(oldKey, newName)
+        if (renamed == oldKey) return oldKey
+        var found = false
+        update { s ->
+            val nextSubs = s.subs.map { sub ->
+                if (sub.id != MANUAL_ID || oldKey !in sub.entries) sub
+                else {
+                    found = true
+                    val nextEntries = sub.entries.map { if (it == oldKey) renamed else it }.distinct()
+                    sub.copy(entries = nextEntries, updatedAt = System.currentTimeMillis())
+                }
+            }
+            val nextSelected = if (s.prefs.selected == oldKey) renamed else s.prefs.selected
+            s.copy(subs = nextSubs, prefs = s.prefs.copy(selected = nextSelected))
+        }
+        if (found) {
+            pings.value[oldKey]?.let { p ->
+                pings.value = pings.value - oldKey + (renamed to p)
+            }
+            return renamed
+        }
+        return null
+    }
+
     fun reorderSubs(ids: List<String>) = update { s ->
         s.copy(subs = ids.mapNotNull { id -> s.subs.find { it.id == id } } + s.subs.filter { it.id !in ids })
     }
@@ -184,7 +222,7 @@ fun encode(s: AppState): JSONObject = JSONObject()
             })
     }))
     .put("prefs", s.prefs.let {
-        JSONObject().put("selected", it.selected).put("ruDirect", it.ruDirect).put("appMode", it.appMode.name)
+        JSONObject().put("selected", it.selected).put("ruDirect", it.ruDirect).put("lanBypass", it.lanBypass).put("appMode", it.appMode.name)
             .put("apps", JSONArray(it.apps.toList())).put("ping", it.ping.name).put("pingUrl", it.pingUrl)
             .put("sort", it.sort.name).put("hwid", it.hwid).put("autoUpdate", it.autoUpdate)
             .put("customHwid", it.customHwid).put("deviceId", it.deviceId)
@@ -233,6 +271,7 @@ fun decode(j: JSONObject): AppState {
     val prefs = Prefs(
         selected = p.str("selected"),
         ruDirect = p.optBoolean("ruDirect", d.ruDirect),
+        lanBypass = p.optBoolean("lanBypass", d.lanBypass),
         appMode = runCatching { AppMode.valueOf(p.getString("appMode")) }.getOrDefault(d.appMode),
         apps = p.optJSONArray("apps")?.strings()?.toSet() ?: d.apps,
         ping = runCatching { PingMethod.valueOf(p.getString("ping")) }.getOrDefault(d.ping),
