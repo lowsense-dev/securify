@@ -69,7 +69,7 @@ private fun ownConfig(server: Server, p: Prefs, pings: Map<String, Long>): JSONO
     customRules(p.blockRules) { it.put("outboundTag", "block") }.forEach(rules::put)
     customRules(p.proxyRules, target).forEach(rules::put)
     customRules(p.directRules) { it.put("outboundTag", "direct") }.forEach(rules::put)
-    rules.put(rule("ip", arr("geoip:private"), "direct"))
+    if (p.lanBypass) rules.put(rule("ip", arr("geoip:private"), "direct"))
     if (p.ruDirect) {
         rules.put(rule("domain", arr("geosite:category-ru", "domain:ru", "domain:su", "domain:xn--p1ai"), "direct"))
         rules.put(rule("ip", arr("geoip:ru"), "direct"))

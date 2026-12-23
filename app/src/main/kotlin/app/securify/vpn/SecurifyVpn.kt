@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
+import android.net.IpPrefix
 import android.net.LocalSocket
 import android.net.Network
 import android.net.LocalSocketAddress
@@ -16,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
+import java.net.InetAddress
 import app.securify.BuildConfig
 import app.securify.R
 import app.securify.core.AppMode
@@ -65,6 +67,20 @@ class SecurifyVpn : VpnService() {
         private const val CHANNEL = "vpn_live"
         private const val LEGACY_CHANNEL = "vpn"
         private const val EXTRA_REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
+
+        private val LAN_BYPASS_CIDRS = listOf(
+            "10.0.0.0" to 8,
+            "127.0.0.0" to 8,
+            "169.254.0.0" to 16,
+            "172.16.0.0" to 12,
+            "192.168.0.0" to 16,
+            "224.0.0.0" to 4,
+            "255.255.255.255" to 32,
+            "::1" to 128,
+            "fc00::" to 7,
+            "fe80::" to 10,
+            "ff00::" to 8,
+        )
 
         val isActive get() = state.value.let { it is VpnState.On || it is VpnState.Connecting }
 
@@ -122,6 +138,11 @@ class SecurifyVpn : VpnService() {
                 .addDnsServer("8.8.8.8")
                 .setConfigureIntent(openApp())
             if (Build.VERSION.SDK_INT >= 29) b.setMetered(false)
+            if (st.prefs.lanBypass && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                LAN_BYPASS_CIDRS.forEach { (addr, prefix) ->
+                    runCatching { b.excludeRoute(IpPrefix(InetAddress.getByName(addr), prefix)) }
+                }
+            }
             // our own traffic (Xray's outbound sockets, pings, subscription fetches) must bypass the tunnel or it loops
             val apps = st.prefs.apps - packageName
             when {

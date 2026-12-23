@@ -19,10 +19,11 @@ A proxy client with TUN mode and HWID subscriptions for Android. It uses [Xray](
   - User-Agent preset: Securify, v2rayNG, Happ or INCY, with the version each client's latest stable APK sends, for panels that serve each client differently;
   - HWID spoof in the global settings: a custom HWID value, plus a spoofed device id, model and OS version that replace the real ones in the headers and in the HWID derivation.
 - **Auto:** each subscription has an entry that picks the fastest server and switches over when it fails (Xray balancer `leastPing` with the observatory).
-- **Import** from the clipboard, a QR code, or by hand. **Export** of subscription and server links as text or a QR code.
+- **Import** from the clipboard, a QR code, or by hand. **Export** of subscription and server links as text or a QR code. Manually added configs can be renamed and deleted (with Undo) from the long-press menu.
 - **Ping** in three ways: TCP, ICMP, and real delay through the proxy. All servers are pinged in parallel.
 - **Sorting** in subscription order, by name, or by ping. Each subscription has its own page.
 - **Routing:** "everything" or "RU direct" (`geosite:category-ru` and `geoip:ru` bypass the proxy).
+- **LAN bypass:** toggle to route local network and private IP ranges directly (`geoip:private` in Xray, plus `excludeRoute` for LAN/private/link-local/multicast IPv4 and IPv6 CIDRs on Android 13+).
 - **Custom rules:** domains, IPs, `geosite:` and `geoip:` lists sent through the proxy, direct or blocked.
 - **Geo files** built in, or downloaded from [Loyalsoldier](https://github.com/Loyalsoldier/v2ray-rules-dat) or [runetfreedom](https://github.com/runetfreedom/russia-v2ray-rules-dat) with a SHA-256 check.
 - **Anti-DPI:** TLS ClientHello fragmentation and UDP noise (Xray finalmask).

@@ -46,7 +46,10 @@
     <string name="add">Добавить</string>
     <string name="cancel">Отмена</string>
     <string name="save">Сохранить</string>
+    <string name="rename">Переименовать</string>
+    <string name="rename_server">Переименовать конфиг</string>
     <string name="delete">Удалить</string>
+    <string name="server_deleted">«%1$s» удалён</string>
     <string name="copy_link">Копировать ссылку</string>
     <string name="share">Поделиться</string>
     <string name="copied">Скопировано</string>
@@ -96,6 +99,8 @@
     <string name="routing_hint">Российские сайты и IP можно пускать напрямую</string>
     <string name="routing_all">Весь трафик</string>
     <string name="routing_ru">RU напрямую</string>
+    <string name="lan_bypass">Обход LAN</string>
+    <string name="lan_bypass_hint">Пускать локальную сеть и приватные IP-адреса напрямую</string>
     <string name="apps">Приложения</string>
     <string name="apps_off">Все приложения через VPN</string>
     <string name="apps_only_n">Только выбранные: %1$d</string>
